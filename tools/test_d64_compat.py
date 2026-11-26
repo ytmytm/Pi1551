@@ -7,7 +7,7 @@ from vice_session import Session
 root=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__)
 for name in ('image','vice-data','dos-rom','c1541'):p.add_argument('--'+name,type=Path,required=True)
-p.add_argument('--cart-rom',type=Path);p.add_argument('--second-drive',action='store_true',help='Enable empty stock unit 9 for original GEOS device probes');p.add_argument('--label',required=True);p.add_argument('--boot',default='*');p.add_argument('--entry',type=lambda x:int(x,16));p.add_argument('--checkpoint',type=lambda x:int(x,16),action='append',default=[]);p.add_argument('--seconds',type=int,default=600);p.add_argument('--no-hooks',action='store_true');p.add_argument('--stock-vice',type=Path);p.add_argument('--key',action='append',default=[],help='Physical matrix row,col after first checkpoint');p.add_argument('--after-checkpoint',type=lambda x:int(x,16));a=p.parse_args()
+p.add_argument('--cart-rom',type=Path);p.add_argument('--kernal-boot',action='store_true');p.add_argument('--second-drive',action='store_true',help='Enable empty stock unit 9 for original GEOS device probes');p.add_argument('--label',required=True);p.add_argument('--boot',default='*');p.add_argument('--entry',type=lambda x:int(x,16));p.add_argument('--checkpoint',type=lambda x:int(x,16),action='append',default=[]);p.add_argument('--seconds',type=int,default=600);p.add_argument('--no-hooks',action='store_true');p.add_argument('--stock-vice',type=Path);p.add_argument('--key',action='append',default=[],help='Physical matrix row,col after first checkpoint');p.add_argument('--after-checkpoint',type=lambda x:int(x,16));a=p.parse_args()
 assert Path(a.label).name==a.label and a.label not in ('.','..')
 work=root/'build/d64-compat'/a.label;work.mkdir(parents=True,exist_ok=True)
 source=a.image.resolve();source_hash=hashlib.sha256(source.read_bytes()).hexdigest()
@@ -39,8 +39,8 @@ try:
     else:raise RuntimeError('KERNAL bus init watchdog')
     status=s.memory(0x400,60,'initial-status.bin');print('DOS status',repr(status),flush=True)
     boot_load=None
-    if a.cart_rom:
-        labels=a.cart_rom.parent/('labels-'+a.cart_rom.stem.split('-')[-1]+'.txt')
+    if a.cart_rom or a.kernal_boot:
+        labels=a.cart_rom.parent/('labels-'+a.cart_rom.stem.split('-')[-1]+'.txt') if a.cart_rom else None
         boot_load=s.load_boot(a.boot,raw,basic,cart_labels=labels,seconds=a.seconds)
         print('BOOT LOAD',boot_load,flush=True)
     else:s.command(f'load "{boot}" 0')

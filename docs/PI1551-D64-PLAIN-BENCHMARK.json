@@ -1,0 +1,275 @@
+{
+  "passed": true,
+  "repeats": 3,
+  "file_trials": 3,
+  "game_trials": 24,
+  "ramboard_enabled": false,
+  "drive_rom_sha256": "187554776846349896cca6b1fd23e327606d11046d4ca56c895607d798f7d84f",
+  "native_vice_sha256": "2c6e28a87a6a4cbb9f9d86d5236b0caca2f8c0ce71cfbbecff9796cfbef18a66",
+  "motor_spinup_skipped": true,
+  "hardware_timing": false,
+  "arm_execution_cost_charged": false,
+  "sources_sha256": {
+    "tools/benchmark_d64_games.py": "7e4586d70fef95d7a47c5715ec71d1227b1758e5c2c509a96d976393fe0e4b88",
+    "tools/benchmark_d64_vice.py": "55df5c69ed2514c865819bf1fc8d7515ffdaba8718436215017bb87b37031199",
+    "tools/test_d64_compat.py": "f70ef70820bc42d4807e1023c743c6efc5d5986d6fbd8ce61cbc2192459df824",
+    "tools/vice_session.py": "4c20b9d2fee2c5f5a3a448af652ba2165b1e38858b11a87b77d1901c37afd9f5"
+  },
+  "plain_parobek_file": {
+    "passed": true,
+    "payload_bytes": 16384,
+    "payload_sha256": "9038ac64e659335ccbfdd3f684f35a26a2c9e580d9af6b4807af3adbe2c257e3",
+    "image_sha256": "fadc40eaf768d047940ff0b8154fff5b8b12335c653766ae84f017f91fe8fbeb",
+    "drive_rom_sha256": "187554776846349896cca6b1fd23e327606d11046d4ca56c895607d798f7d84f",
+    "cart_rom_sha256": "d92b02af03006264bda9ec38849a1247aa4a43798ab2d078d84e70cb0b923b59",
+    "mode": "kernal",
+    "cycles": [
+      13102032,
+      13102032,
+      13102032
+    ],
+    "median_cycles": 13102032,
+    "min_cycles": 13102032,
+    "max_cycles": 13102032,
+    "cold_sessions": true,
+    "motor_spinup_skipped": true,
+    "host_screen_blank": true,
+    "host_irq_disabled": true,
+    "hardware_timing": false,
+    "speedup_over_plain_kernal": 2.510460514827013
+  },
+  "games": [
+    {
+      "configuration": "Parobek, no RAMBOard",
+      "config_id": "plain-parobek",
+      "passed": true,
+      "game": "giana_sisters",
+      "checkpoint": "e00e",
+      "scope": "SYS entry to intro; total_cycles also includes the preceding measured initial PRG LOAD",
+      "initial_loader": "1551-upload",
+      "application_sha256": "27f362fb337b93a6fee2d07720b7bcee0a667e1e19e207e26705541f36677f73",
+      "results": {
+        "original": {
+          "cycles": [
+            41136274,
+            41136277,
+            41136269
+          ],
+          "boot_load_cycles": [
+            4600040,
+            4600038,
+            4635615
+          ],
+          "total_cycles": [
+            45736314,
+            45736315,
+            45771884
+          ],
+          "median_total_cycles": 45736315,
+          "median_cycles": 41136274,
+          "image_sha256": "71e71aff4c71ccf9004d23474ad151a24877da23de8d630be2ab6fc8f282375f",
+          "boot_sha256": "92a0595f4d2680be299d76591a3156229a87632d983f56704048b49799d8a46e"
+        },
+        "tcbmfast": {
+          "cycles": [
+            9043012,
+            9044018,
+            9044018
+          ],
+          "boot_load_cycles": [
+            4717670,
+            5036775,
+            5036775
+          ],
+          "total_cycles": [
+            13760682,
+            14080793,
+            14080793
+          ],
+          "median_total_cycles": 14080793,
+          "median_cycles": 9044018,
+          "image_sha256": "79866babba852e75d6969d7205eca21b06aabef403a6638a9f149e01ff158dc5",
+          "boot_sha256": "72f28f71259338383634fd17ffae53bd84151cd4539a679faa420d6ef4aea75c"
+        }
+      },
+      "speedup": 4.548451141959249,
+      "total_speedup": 3.2481348884256733,
+      "cart_rom_sha256": "d92b02af03006264bda9ec38849a1247aa4a43798ab2d078d84e70cb0b923b59",
+      "hardware_timing": false
+    },
+    {
+      "configuration": "Parobek, no RAMBOard",
+      "config_id": "plain-parobek",
+      "passed": true,
+      "game": "turbo_outrun",
+      "checkpoint": "a0c6",
+      "scope": "SYS entry to intro; total_cycles also includes the preceding measured initial PRG LOAD",
+      "initial_loader": "1551-upload",
+      "application_sha256": "d9519f48175a692a8c0eb9b003cce4c3c9ad2e033b8988d84e29c81207d2243f",
+      "results": {
+        "original": {
+          "cycles": [
+            33347549,
+            33383085,
+            32991883
+          ],
+          "boot_load_cycles": [
+            3921573,
+            3992739,
+            3957125
+          ],
+          "total_cycles": [
+            37269122,
+            37375824,
+            36949008
+          ],
+          "median_total_cycles": 37269122,
+          "median_cycles": 33347549,
+          "image_sha256": "22c16bb4e321e1c8708ed87b8812846e7e887bed9c741c4155e4b051139ca73e",
+          "boot_sha256": "6c4956d14a713e12d3192b55ae64b8fac76e7d4959cf5d959349c5cbb313b0b8"
+        },
+        "tcbmfast": {
+          "cycles": [
+            9329547,
+            9329550,
+            9329547
+          ],
+          "boot_load_cycles": [
+            4109013,
+            4037876,
+            4073445
+          ],
+          "total_cycles": [
+            13438560,
+            13367426,
+            13402992
+          ],
+          "median_total_cycles": 13402992,
+          "median_cycles": 9329547,
+          "image_sha256": "fab7552614f26adb5875590bac6092c93469c906952df728d608dad9c65f9d79",
+          "boot_sha256": "e6a538685236dfb94e2da099a7ef2cee8c6dc38c03b40f915fd195977c16e929"
+        }
+      },
+      "speedup": 3.57440173676171,
+      "total_speedup": 2.7806568861639254,
+      "cart_rom_sha256": "d92b02af03006264bda9ec38849a1247aa4a43798ab2d078d84e70cb0b923b59",
+      "hardware_timing": false
+    },
+    {
+      "configuration": "No Parobek, no RAMBOard",
+      "config_id": "plain-stock",
+      "passed": true,
+      "game": "giana_sisters",
+      "checkpoint": "e00e",
+      "scope": "SYS entry to intro; total_cycles also includes the preceding measured initial PRG LOAD",
+      "initial_loader": "kernal",
+      "application_sha256": "27f362fb337b93a6fee2d07720b7bcee0a667e1e19e207e26705541f36677f73",
+      "results": {
+        "original": {
+          "cycles": [
+            40779904,
+            40779118,
+            40779070
+          ],
+          "boot_load_cycles": [
+            9260139,
+            9225353,
+            9332105
+          ],
+          "total_cycles": [
+            50040043,
+            50004471,
+            50111175
+          ],
+          "median_total_cycles": 50040043,
+          "median_cycles": 40779118,
+          "image_sha256": "71e71aff4c71ccf9004d23474ad151a24877da23de8d630be2ab6fc8f282375f",
+          "boot_sha256": "92a0595f4d2680be299d76591a3156229a87632d983f56704048b49799d8a46e"
+        },
+        "tcbmfast": {
+          "cycles": [
+            9064197,
+            9063689,
+            9063920
+          ],
+          "boot_load_cycles": [
+            9355891,
+            9320831,
+            9285032
+          ],
+          "total_cycles": [
+            18420088,
+            18384520,
+            18348952
+          ],
+          "median_total_cycles": 18384520,
+          "median_cycles": 9063920,
+          "image_sha256": "79866babba852e75d6969d7205eca21b06aabef403a6638a9f149e01ff158dc5",
+          "boot_sha256": "72f28f71259338383634fd17ffae53bd84151cd4539a679faa420d6ef4aea75c"
+        }
+      },
+      "speedup": 4.499059788700695,
+      "total_speedup": 2.7218574648671816,
+      "cart_rom_sha256": null,
+      "hardware_timing": false
+    },
+    {
+      "configuration": "No Parobek, no RAMBOard",
+      "config_id": "plain-stock",
+      "passed": true,
+      "game": "turbo_outrun",
+      "checkpoint": "a0c6",
+      "scope": "SYS entry to intro; total_cycles also includes the preceding measured initial PRG LOAD",
+      "initial_loader": "kernal",
+      "application_sha256": "d9519f48175a692a8c0eb9b003cce4c3c9ad2e033b8988d84e29c81207d2243f",
+      "results": {
+        "original": {
+          "cycles": [
+            33445019,
+            33089819,
+            33089819
+          ],
+          "boot_load_cycles": [
+            7096360,
+            7131447,
+            7060313
+          ],
+          "total_cycles": [
+            40541379,
+            40221266,
+            40150132
+          ],
+          "median_total_cycles": 40221266,
+          "median_cycles": 33089819,
+          "image_sha256": "22c16bb4e321e1c8708ed87b8812846e7e887bed9c741c4155e4b051139ca73e",
+          "boot_sha256": "6c4956d14a713e12d3192b55ae64b8fac76e7d4959cf5d959349c5cbb313b0b8"
+        },
+        "tcbmfast": {
+          "cycles": [
+            9288433,
+            9287002,
+            9286526
+          ],
+          "boot_load_cycles": [
+            7066703,
+            7103705,
+            7104178
+          ],
+          "total_cycles": [
+            16355136,
+            16390707,
+            16390704
+          ],
+          "median_total_cycles": 16390704,
+          "median_cycles": 9287002,
+          "image_sha256": "fab7552614f26adb5875590bac6092c93469c906952df728d608dad9c65f9d79",
+          "boot_sha256": "e6a538685236dfb94e2da099a7ef2cee8c6dc38c03b40f915fd195977c16e929"
+        }
+      },
+      "speedup": 3.563024859906351,
+      "total_speedup": 2.4539071659155094,
+      "cart_rom_sha256": null,
+      "hardware_timing": false
+    }
+  ]
+}

@@ -52,6 +52,7 @@ class Session:
             self.run_until(0x800,[syms['myloadlow']],seconds)
             self.command('delete')
             paths={syms['tcbm2sd_load']:'tcbm2sd',syms['hyparam_load']:'ramboard',
+                   syms['HypaRAM_load']:'1551-upload',
                    syms['load_rom']:'rom'}
             hit=self.run_until(None,list(paths),seconds)
             bank=self.memory(0xfb,1,'cart-dispatch-bank.bin')[0]

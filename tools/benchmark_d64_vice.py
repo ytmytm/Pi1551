@@ -35,8 +35,8 @@ for trial in range(a.repeats):
         s.run_until(0x800,[syms['measure_start']]);s.command('delete');s.command('stopwatch reset')
         if a.cart_rom and a.mode=='kernal':
             cart=read_symbols(a.cart_rom.parent/('labels-'+a.cart_rom.stem.split('-')[-1]+'.txt'))
-            path=s.run_until(None,[cart['hyparam_load'],cart['tcbm2sd_load'],cart['load_rom']],seconds=1200)
-            assert path==cart['hyparam_load'] and s.memory(0xfb,1)[0]&3==2
+            path=s.run_until(None,[cart['hyparam_load'],cart['tcbm2sd_load'],cart['load_rom'],cart['HypaRAM_load']],seconds=1200)
+            assert path==cart['hyparam_load' if a.dos_rom.stat().st_size==32768 else 'HypaRAM_load'] and s.memory(0xfb,1)[0]&3==2
             s.command('delete')
         hit=s.run_until(None,[syms['measure_done'],syms['failure_stop']],seconds=1200)
         registers=s.command('r');cycles=int(next(line for line in registers.splitlines() if line.startswith('.;')).split()[-1])
