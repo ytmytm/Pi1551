@@ -53,7 +53,11 @@ try:
         s.command('> $002b '+f'{address&255:02x} {address>>8:02x} '+f'{end&255:02x} {end>>8:02x} '*3)
         s.command('g $0900');time.sleep(.5);s.command('r')
         print('BASIC RUN',s.command(r'keybuf run\x0d'),flush=True);entry=None
-    if a.checkpoint:hit=s.run_until(entry,a.checkpoint,a.seconds)
+    execution_cycles=None
+    if a.checkpoint:
+        s.command('stopwatch reset')
+        hit=s.run_until(entry,a.checkpoint,a.seconds)
+        execution_cycles=int(next(line for line in s.command('r').splitlines() if line.startswith('.;')).split()[-1])
     else:
         s.command('g' if entry is None else f'g ${entry:04x}');time.sleep(min(a.seconds,50));hit=None
         print(s.command('r'),flush=True)
@@ -70,6 +74,6 @@ try:
     s.command(f'screenshot "{work/"screen.png"}" 2')
     memory=s.memory(0,65536,'ram.bin')
     assert hashlib.sha256(source.read_bytes()).hexdigest()==source_hash, 'Source fixture changed'
-    result=dict(passed=bool(a.checkpoint),checkpoint=hit,entry=entry,hooks=not bool(a.no_hooks or a.stock_vice),backend='stock-vice' if a.stock_vice else 'pi1551',image_sha256=source_hash,boot_sha256=hashlib.sha256(raw).hexdigest(),application_sha256=hashlib.sha256(memory[0x4000:0x8000]).hexdigest(),hardware_timing=False,cart_rom_sha256=hashlib.sha256(a.cart_rom.read_bytes()).hexdigest() if a.cart_rom else None,cart_load_vector=cart_vector,boot_load=boot_load,second_drive=a.second_drive,physical_keys=a.key,post_input_checkpoint=a.after_checkpoint)
+    result=dict(passed=bool(a.checkpoint),checkpoint=hit,entry=entry,hooks=not bool(a.no_hooks or a.stock_vice),backend='stock-vice' if a.stock_vice else 'pi1551',image_sha256=source_hash,boot_sha256=hashlib.sha256(raw).hexdigest(),application_sha256=hashlib.sha256(memory[0x4000:0x8000]).hexdigest(),hardware_timing=False,cart_rom_sha256=hashlib.sha256(a.cart_rom.read_bytes()).hexdigest() if a.cart_rom else None,cart_load_vector=cart_vector,boot_load=boot_load,execution_cycles=execution_cycles,second_drive=a.second_drive,physical_keys=a.key,post_input_checkpoint=a.after_checkpoint)
     (work/'result.json').write_text(json.dumps(result,indent=2)+'\n');print(result,flush=True)
 finally:s.close()

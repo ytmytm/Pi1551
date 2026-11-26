@@ -1,0 +1,321 @@
+{
+  "passed": true,
+  "repeats": 3,
+  "file_trials": 21,
+  "game_trials": 12,
+  "native_vice_sha256": "2c6e28a87a6a4cbb9f9d86d5236b0caca2f8c0ce71cfbbecff9796cfbef18a66",
+  "original_vice_sha256": "dc75da8cf048889bfec1759d8e1baf353d0acca50a418e9aacef8de8ce83597b",
+  "motor_spinup_skipped": true,
+  "hardware_timing": false,
+  "arm_execution_cost_charged": false,
+  "counter": "VICE Plus/4 monitor stopwatch",
+  "file_payload_bytes": 16384,
+  "sources_sha256": {
+    "tests/vice/d64_benchmark.asm": "aaa3d2ca3903e2658d3abd93009669c90ea0a17e95b6c0014e523a425b52f6f4",
+    "tests/vice/d64_boot_load.asm": "05cd98f32e14437fca64d94af831468faa7d0ca9f721f09a6b9a4a8d8328436c",
+    "tests/vice/d64_bus_init.asm": "d99cc1b031c500c86f29b9524a76e4d20ffa525c6cce7bb82baaee282292498d",
+    "tools/benchmark_d64_vice.py": "485cf76f65b520a4d90818fb40e09d60ea8d69a97124b5be4f7bb31577ab8a2c",
+    "tools/benchmark_d64_games.py": "279e9ca179bc7275559556cf5705aa2e3266059d654e3dccbad6390ee2afca31",
+    "tools/test_d64_compat.py": "c2764c35e92e951b087f2c0575b156cdb78541aa2a2482d8d16d89323144bfe8",
+    "tools/vice_session.py": "e7cb29224be52b598567b1c3f4c51bf26d69dce8bda9d637fb86917e85db9361",
+    "tests/vice/browser_backend.cpp": "d78c8aae631e83e4a9c4e7a7c0136430ddfbaf4edcfa0a11f545cd12a6900b2e"
+  },
+  "file_transfers": [
+    {
+      "drive": "stock",
+      "loader": "kernal",
+      "passed": true,
+      "payload_bytes": 16384,
+      "payload_sha256": "9038ac64e659335ccbfdd3f684f35a26a2c9e580d9af6b4807af3adbe2c257e3",
+      "image_sha256": "fadc40eaf768d047940ff0b8154fff5b8b12335c653766ae84f017f91fe8fbeb",
+      "drive_rom_sha256": "187554776846349896cca6b1fd23e327606d11046d4ca56c895607d798f7d84f",
+      "cart_rom_sha256": null,
+      "mode": "kernal",
+      "cycles": [
+        32892134,
+        32892134,
+        32892134
+      ],
+      "median_cycles": 32892134,
+      "min_cycles": 32892134,
+      "max_cycles": 32892134,
+      "cold_sessions": true,
+      "host_screen_blank": true,
+      "host_irq_disabled": true,
+      "hardware_timing": false,
+      "speedup": 1.0
+    },
+    {
+      "drive": "stock",
+      "loader": "u0",
+      "passed": true,
+      "payload_bytes": 16384,
+      "payload_sha256": "9038ac64e659335ccbfdd3f684f35a26a2c9e580d9af6b4807af3adbe2c257e3",
+      "image_sha256": "fadc40eaf768d047940ff0b8154fff5b8b12335c653766ae84f017f91fe8fbeb",
+      "drive_rom_sha256": "187554776846349896cca6b1fd23e327606d11046d4ca56c895607d798f7d84f",
+      "cart_rom_sha256": null,
+      "mode": "u0",
+      "cycles": [
+        1027519,
+        1027519,
+        1027519
+      ],
+      "median_cycles": 1027519,
+      "min_cycles": 1027519,
+      "max_cycles": 1027519,
+      "cold_sessions": true,
+      "host_screen_blank": true,
+      "host_irq_disabled": true,
+      "hardware_timing": false,
+      "speedup": 32.01121731082345
+    },
+    {
+      "drive": "stock",
+      "loader": "70",
+      "passed": true,
+      "payload_bytes": 16384,
+      "payload_sha256": "9038ac64e659335ccbfdd3f684f35a26a2c9e580d9af6b4807af3adbe2c257e3",
+      "image_sha256": "fadc40eaf768d047940ff0b8154fff5b8b12335c653766ae84f017f91fe8fbeb",
+      "drive_rom_sha256": "187554776846349896cca6b1fd23e327606d11046d4ca56c895607d798f7d84f",
+      "cart_rom_sha256": null,
+      "mode": "70",
+      "cycles": [
+        2192733,
+        2192733,
+        2192733
+      ],
+      "median_cycles": 2192733,
+      "min_cycles": 2192733,
+      "max_cycles": 2192733,
+      "cold_sessions": true,
+      "motor_spinup_skipped": true,
+      "host_screen_blank": true,
+      "host_irq_disabled": true,
+      "hardware_timing": false,
+      "speedup": 15.00051944308769
+    },
+    {
+      "drive": "ram",
+      "loader": "kernal",
+      "passed": true,
+      "payload_bytes": 16384,
+      "payload_sha256": "9038ac64e659335ccbfdd3f684f35a26a2c9e580d9af6b4807af3adbe2c257e3",
+      "image_sha256": "fadc40eaf768d047940ff0b8154fff5b8b12335c653766ae84f017f91fe8fbeb",
+      "drive_rom_sha256": "afdc855c331043a1a891572127bb7ef8941a08ea1ed03cb117d66565369b5a95",
+      "cart_rom_sha256": null,
+      "mode": "kernal",
+      "cycles": [
+        17629529,
+        17629529,
+        17629529
+      ],
+      "median_cycles": 17629529,
+      "min_cycles": 17629529,
+      "max_cycles": 17629529,
+      "cold_sessions": true,
+      "host_screen_blank": true,
+      "host_irq_disabled": true,
+      "hardware_timing": false,
+      "speedup": 1.0
+    },
+    {
+      "drive": "ram",
+      "loader": "u0",
+      "passed": true,
+      "payload_bytes": 16384,
+      "payload_sha256": "9038ac64e659335ccbfdd3f684f35a26a2c9e580d9af6b4807af3adbe2c257e3",
+      "image_sha256": "fadc40eaf768d047940ff0b8154fff5b8b12335c653766ae84f017f91fe8fbeb",
+      "drive_rom_sha256": "afdc855c331043a1a891572127bb7ef8941a08ea1ed03cb117d66565369b5a95",
+      "cart_rom_sha256": null,
+      "mode": "u0",
+      "cycles": [
+        1027783,
+        1027783,
+        1027783
+      ],
+      "median_cycles": 1027783,
+      "min_cycles": 1027783,
+      "max_cycles": 1027783,
+      "cold_sessions": true,
+      "motor_spinup_skipped": true,
+      "host_screen_blank": true,
+      "host_irq_disabled": true,
+      "hardware_timing": false,
+      "speedup": 17.15296808762161
+    },
+    {
+      "drive": "ram",
+      "loader": "70",
+      "passed": true,
+      "payload_bytes": 16384,
+      "payload_sha256": "9038ac64e659335ccbfdd3f684f35a26a2c9e580d9af6b4807af3adbe2c257e3",
+      "image_sha256": "fadc40eaf768d047940ff0b8154fff5b8b12335c653766ae84f017f91fe8fbeb",
+      "drive_rom_sha256": "afdc855c331043a1a891572127bb7ef8941a08ea1ed03cb117d66565369b5a95",
+      "cart_rom_sha256": null,
+      "mode": "70",
+      "cycles": [
+        2885731,
+        2885731,
+        2885731
+      ],
+      "median_cycles": 2885731,
+      "min_cycles": 2885731,
+      "max_cycles": 2885731,
+      "cold_sessions": true,
+      "motor_spinup_skipped": true,
+      "host_screen_blank": true,
+      "host_irq_disabled": true,
+      "hardware_timing": false,
+      "speedup": 6.1092073377594796
+    },
+    {
+      "drive": "ram",
+      "loader": "parobek",
+      "passed": true,
+      "payload_bytes": 16384,
+      "payload_sha256": "9038ac64e659335ccbfdd3f684f35a26a2c9e580d9af6b4807af3adbe2c257e3",
+      "image_sha256": "fadc40eaf768d047940ff0b8154fff5b8b12335c653766ae84f017f91fe8fbeb",
+      "drive_rom_sha256": "afdc855c331043a1a891572127bb7ef8941a08ea1ed03cb117d66565369b5a95",
+      "cart_rom_sha256": "d92b02af03006264bda9ec38849a1247aa4a43798ab2d078d84e70cb0b923b59",
+      "mode": "kernal",
+      "cycles": [
+        4298891,
+        4335400,
+        4264388
+      ],
+      "median_cycles": 4298891,
+      "min_cycles": 4264388,
+      "max_cycles": 4335400,
+      "cold_sessions": true,
+      "motor_spinup_skipped": true,
+      "host_screen_blank": true,
+      "host_irq_disabled": true,
+      "hardware_timing": false,
+      "speedup": 4.10094812824982
+    }
+  ],
+  "games": [
+    {
+      "game": "giana_sisters",
+      "checkpoint": 57358,
+      "application_sha256": "27f362fb337b93a6fee2d07720b7bcee0a667e1e19e207e26705541f36677f73",
+      "cart_rom_sha256": "d92b02af03006264bda9ec38849a1247aa4a43798ab2d078d84e70cb0b923b59",
+      "drive_rom_sha256": "afdc855c331043a1a891572127bb7ef8941a08ea1ed03cb117d66565369b5a95",
+      "variants": {
+        "original": {
+          "image_sha256": "71e71aff4c71ccf9004d23474ad151a24877da23de8d630be2ab6fc8f282375f",
+          "boot_sha256": "92a0595f4d2680be299d76591a3156229a87632d983f56704048b49799d8a46e",
+          "initial_prg_load_cycles": [
+            2248420,
+            2339052,
+            2339052
+          ],
+          "bootstrap_cycles": [
+            41247113,
+            40871932,
+            40871932
+          ],
+          "total_cycles": [
+            43495533,
+            43210984,
+            43210984
+          ],
+          "median_bootstrap_cycles": 40871932,
+          "median_total_cycles": 43210984,
+          "bootstrap_min": 40871932,
+          "bootstrap_max": 41247113,
+          "total_min": 43210984,
+          "total_max": 43495533
+        },
+        "tcbmfast": {
+          "image_sha256": "79866babba852e75d6969d7205eca21b06aabef403a6638a9f149e01ff158dc5",
+          "boot_sha256": "72f28f71259338383634fd17ffae53bd84151cd4539a679faa420d6ef4aea75c",
+          "initial_prg_load_cycles": [
+            2040647,
+            2169911,
+            2040647
+          ],
+          "bootstrap_cycles": [
+            9052431,
+            9065443,
+            9052431
+          ],
+          "total_cycles": [
+            11093078,
+            11235354,
+            11093078
+          ],
+          "median_bootstrap_cycles": 9052431,
+          "median_total_cycles": 11093078,
+          "bootstrap_min": 9052431,
+          "bootstrap_max": 9065443,
+          "total_min": 11093078,
+          "total_max": 11235354
+        }
+      },
+      "bootstrap_speedup": 4.51502276018453,
+      "total_speedup": 3.895310571150766
+    },
+    {
+      "game": "turbo_outrun",
+      "checkpoint": 41158,
+      "application_sha256": "d9519f48175a692a8c0eb9b003cce4c3c9ad2e033b8988d84e29c81207d2243f",
+      "cart_rom_sha256": "d92b02af03006264bda9ec38849a1247aa4a43798ab2d078d84e70cb0b923b59",
+      "drive_rom_sha256": "afdc855c331043a1a891572127bb7ef8941a08ea1ed03cb117d66565369b5a95",
+      "variants": {
+        "original": {
+          "image_sha256": "22c16bb4e321e1c8708ed87b8812846e7e887bed9c741c4155e4b051139ca73e",
+          "boot_sha256": "6c4956d14a713e12d3192b55ae64b8fac76e7d4959cf5d959349c5cbb313b0b8",
+          "initial_prg_load_cycles": [
+            2155510,
+            2155510,
+            2136033
+          ],
+          "bootstrap_cycles": [
+            33548622,
+            33548622,
+            34208319
+          ],
+          "total_cycles": [
+            35704132,
+            35704132,
+            36344352
+          ],
+          "median_bootstrap_cycles": 33548622,
+          "median_total_cycles": 35704132,
+          "bootstrap_min": 33548622,
+          "bootstrap_max": 34208319,
+          "total_min": 35704132,
+          "total_max": 36344352
+        },
+        "tcbmfast": {
+          "image_sha256": "fab7552614f26adb5875590bac6092c93469c906952df728d608dad9c65f9d79",
+          "boot_sha256": "e6a538685236dfb94e2da099a7ef2cee8c6dc38c03b40f915fd195977c16e929",
+          "initial_prg_load_cycles": [
+            2012221,
+            2070359,
+            2012221
+          ],
+          "bootstrap_cycles": [
+            9327829,
+            9340828,
+            9327829
+          ],
+          "total_cycles": [
+            11340050,
+            11411187,
+            11340050
+          ],
+          "median_bootstrap_cycles": 9327829,
+          "median_total_cycles": 11340050,
+          "bootstrap_min": 9327829,
+          "bootstrap_max": 9340828,
+          "total_min": 11340050,
+          "total_max": 11411187
+        }
+      },
+      "bootstrap_speedup": 3.5966163187597027,
+      "total_speedup": 3.1484986397767205
+    }
+  ]
+}

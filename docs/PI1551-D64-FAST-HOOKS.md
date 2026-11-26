@@ -100,6 +100,9 @@ enables an empty stock 1551 at #9; drive 8 still runs our actual backend.
 The original image/program is not patched for the test. Stock VICE with
 that same two-drive setup also reaches the desktop.
 
+The [cycle benchmark](PI1551-D64-BENCHMARK.md) compares identical file
+transfers and original/patched game startup using monitor counters.
+
 ## Reproduce
 
 Prerequisites: host GCC/G++, ACME, Python 3, a built VICE xplus4/c1541 and

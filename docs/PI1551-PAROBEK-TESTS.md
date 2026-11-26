@@ -85,6 +85,8 @@ boot payload size and execution checkpoint. Build folders retain monitor
 transcripts and screenshots. `PI1551-PAROBEK-RESULTS.json` contains compact
 results without redistributing cartridge ROMs or application images.
 
-Cycle counts are diagnostic counters, not a paired performance benchmark.
+Cycle counts in this compatibility matrix are diagnostic counters. The
+separate [paired cycle benchmark](PI1551-D64-BENCHMARK.md) measures equal
+file transfers and original/patched game startup.
 These are native functional tests, not Raspberry Pi GPIO timing or physical
 VIA/CPLD cartridge measurements.
