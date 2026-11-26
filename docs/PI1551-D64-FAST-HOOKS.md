@@ -64,6 +64,10 @@ inserting a CPU cycle at every GPIO sample. These are native functional
 checks, not ARM execution or measurements of Raspberry Pi GPIO timing.
 No physical-hardware test is claimed.
 
+The additional [Parobek VIA/CPLD matrix](PI1551-PAROBEK-TESTS.md) uses the
+current cartridge sources with the RAMBOard drive ROM. In those tests even
+the initial boot file goes through the installed Parobek LOAD vector.
+
 | Test | Result / actual scope |
 | --- | --- |
 | Stock DOS and RAMBOard DOS | Ordinary LOAD and full directory; U0 filename, OPEN/TKSA `$70` file, `$70` directory, U0 start track/sector; ordinary ROM LOAD and directory again after all four fast transfers |

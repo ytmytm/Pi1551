@@ -1,0 +1,347 @@
+{
+  "hardware_timing": false,
+  "performance_comparison": false,
+  "production_firmware_changed": false,
+  "source": "/mnt/batibat/Maciejdev/plus4/burstcart/parobek/plus4-burstcart/src",
+  "source_unchanged": true,
+  "source_tree_sha256": "3fe09ab602c428ad600fecbbdf01c0a6b16d97a68da95cf43993fc7cff885a34",
+  "cart_roms_sha256": {
+    "via": "d92b02af03006264bda9ec38849a1247aa4a43798ab2d078d84e70cb0b923b59",
+    "cpld": "a55fdae553e5d1e5bf4a080da7897983226a7e60618c1e10577c0fd5087a6ec6"
+  },
+  "drive_rom_sha256": "afdc855c331043a1a891572127bb7ef8941a08ea1ed03cb117d66565369b5a95",
+  "host_cpu": "8501",
+  "burst_hardware_emulation": false,
+  "application_cases": [
+    {
+      "cartridge": "via",
+      "fixture": "giana-original",
+      "passed": true,
+      "checkpoint": "e00e",
+      "image_sha256": "71e71aff4c71ccf9004d23474ad151a24877da23de8d630be2ab6fc8f282375f",
+      "application_sha256": "27f362fb337b93a6fee2d07720b7bcee0a667e1e19e207e26705541f36677f73",
+      "reference_hash_equal": true,
+      "boot_bytes": 4012,
+      "boot_receiver": "ramboard",
+      "load_vector": "064c",
+      "u0_hook_calls": 0,
+      "tksa_hook_calls": 0,
+      "second_drive": false
+    },
+    {
+      "cartridge": "via",
+      "fixture": "giana-fast",
+      "passed": true,
+      "checkpoint": "e00e",
+      "image_sha256": "79866babba852e75d6969d7205eca21b06aabef403a6638a9f149e01ff158dc5",
+      "application_sha256": "27f362fb337b93a6fee2d07720b7bcee0a667e1e19e207e26705541f36677f73",
+      "reference_hash_equal": true,
+      "boot_bytes": 4028,
+      "boot_receiver": "ramboard",
+      "load_vector": "064c",
+      "u0_hook_calls": 1,
+      "tksa_hook_calls": 0,
+      "second_drive": false
+    },
+    {
+      "cartridge": "via",
+      "fixture": "turbo-original",
+      "passed": true,
+      "checkpoint": "a0c6",
+      "image_sha256": "22c16bb4e321e1c8708ed87b8812846e7e887bed9c741c4155e4b051139ca73e",
+      "application_sha256": "d9519f48175a692a8c0eb9b003cce4c3c9ad2e033b8988d84e29c81207d2243f",
+      "reference_hash_equal": true,
+      "boot_bytes": 2896,
+      "boot_receiver": "ramboard",
+      "load_vector": "064c",
+      "u0_hook_calls": 0,
+      "tksa_hook_calls": 0,
+      "second_drive": false
+    },
+    {
+      "cartridge": "via",
+      "fixture": "turbo-fast",
+      "passed": true,
+      "checkpoint": "a0c6",
+      "image_sha256": "fab7552614f26adb5875590bac6092c93469c906952df728d608dad9c65f9d79",
+      "application_sha256": "d9519f48175a692a8c0eb9b003cce4c3c9ad2e033b8988d84e29c81207d2243f",
+      "reference_hash_equal": true,
+      "boot_bytes": 2841,
+      "boot_receiver": "ramboard",
+      "load_vector": "064c",
+      "u0_hook_calls": 1,
+      "tksa_hook_calls": 0,
+      "second_drive": false
+    },
+    {
+      "cartridge": "via",
+      "fixture": "geos-original",
+      "passed": true,
+      "checkpoint": "c2f6",
+      "image_sha256": "ec6c6157075c5d4acb6954d138e67f5e53c37aee0f550bd247c75d677665f546",
+      "application_sha256": "3e5d9deaa69f405aaea83591caf2fcbd2b3fe344b411063acd12f37d4de2ee50",
+      "reference_hash_equal": true,
+      "boot_bytes": 5098,
+      "boot_receiver": "ramboard",
+      "load_vector": "064c",
+      "u0_hook_calls": 0,
+      "tksa_hook_calls": 0,
+      "second_drive": true
+    },
+    {
+      "cartridge": "via",
+      "fixture": "geos-fast",
+      "passed": true,
+      "checkpoint": "c2f6",
+      "image_sha256": "37fed305f06423a6a9a5bb2f4a296f36a15123031639e54616f63e0db5061847",
+      "application_sha256": "9cd972a3d61b74007cc84f0f2068a93220383c3422e2f1759fc680d72f4dfd44",
+      "reference_hash_equal": true,
+      "boot_bytes": 14065,
+      "boot_receiver": "ramboard",
+      "load_vector": "064c",
+      "u0_hook_calls": 108,
+      "tksa_hook_calls": 0,
+      "second_drive": false
+    },
+    {
+      "cartridge": "cpld",
+      "fixture": "giana-original",
+      "passed": true,
+      "checkpoint": "e00e",
+      "image_sha256": "71e71aff4c71ccf9004d23474ad151a24877da23de8d630be2ab6fc8f282375f",
+      "application_sha256": "27f362fb337b93a6fee2d07720b7bcee0a667e1e19e207e26705541f36677f73",
+      "reference_hash_equal": true,
+      "boot_bytes": 4012,
+      "boot_receiver": "ramboard",
+      "load_vector": "064c",
+      "u0_hook_calls": 0,
+      "tksa_hook_calls": 0,
+      "second_drive": false
+    },
+    {
+      "cartridge": "cpld",
+      "fixture": "giana-fast",
+      "passed": true,
+      "checkpoint": "e00e",
+      "image_sha256": "79866babba852e75d6969d7205eca21b06aabef403a6638a9f149e01ff158dc5",
+      "application_sha256": "27f362fb337b93a6fee2d07720b7bcee0a667e1e19e207e26705541f36677f73",
+      "reference_hash_equal": true,
+      "boot_bytes": 4028,
+      "boot_receiver": "ramboard",
+      "load_vector": "064c",
+      "u0_hook_calls": 1,
+      "tksa_hook_calls": 0,
+      "second_drive": false
+    },
+    {
+      "cartridge": "cpld",
+      "fixture": "turbo-original",
+      "passed": true,
+      "checkpoint": "a0c6",
+      "image_sha256": "22c16bb4e321e1c8708ed87b8812846e7e887bed9c741c4155e4b051139ca73e",
+      "application_sha256": "d9519f48175a692a8c0eb9b003cce4c3c9ad2e033b8988d84e29c81207d2243f",
+      "reference_hash_equal": true,
+      "boot_bytes": 2896,
+      "boot_receiver": "ramboard",
+      "load_vector": "064c",
+      "u0_hook_calls": 0,
+      "tksa_hook_calls": 0,
+      "second_drive": false
+    },
+    {
+      "cartridge": "cpld",
+      "fixture": "turbo-fast",
+      "passed": true,
+      "checkpoint": "a0c6",
+      "image_sha256": "fab7552614f26adb5875590bac6092c93469c906952df728d608dad9c65f9d79",
+      "application_sha256": "d9519f48175a692a8c0eb9b003cce4c3c9ad2e033b8988d84e29c81207d2243f",
+      "reference_hash_equal": true,
+      "boot_bytes": 2841,
+      "boot_receiver": "ramboard",
+      "load_vector": "064c",
+      "u0_hook_calls": 1,
+      "tksa_hook_calls": 0,
+      "second_drive": false
+    },
+    {
+      "cartridge": "cpld",
+      "fixture": "geos-original",
+      "passed": true,
+      "checkpoint": "c2f6",
+      "image_sha256": "ec6c6157075c5d4acb6954d138e67f5e53c37aee0f550bd247c75d677665f546",
+      "application_sha256": "3e5d9deaa69f405aaea83591caf2fcbd2b3fe344b411063acd12f37d4de2ee50",
+      "reference_hash_equal": true,
+      "boot_bytes": 5098,
+      "boot_receiver": "ramboard",
+      "load_vector": "064c",
+      "u0_hook_calls": 0,
+      "tksa_hook_calls": 0,
+      "second_drive": true
+    },
+    {
+      "cartridge": "cpld",
+      "fixture": "geos-fast",
+      "passed": true,
+      "checkpoint": "c2f6",
+      "image_sha256": "37fed305f06423a6a9a5bb2f4a296f36a15123031639e54616f63e0db5061847",
+      "application_sha256": "9cd972a3d61b74007cc84f0f2068a93220383c3422e2f1759fc680d72f4dfd44",
+      "reference_hash_equal": true,
+      "boot_bytes": 14065,
+      "boot_receiver": "ramboard",
+      "load_vector": "064c",
+      "u0_hook_calls": 108,
+      "tksa_hook_calls": 0,
+      "second_drive": false
+    }
+  ],
+  "scenarios": [
+    {
+      "cartridge": "via",
+      "scenario": "embedded-browser-final",
+      "passed": true,
+      "cart_rom_sha256": "d92b02af03006264bda9ec38849a1247aa4a43798ab2d078d84e70cb0b923b59",
+      "drive_rom_sha256": "afdc855c331043a1a891572127bb7ef8941a08ea1ed03cb117d66565369b5a95",
+      "image_sha256": "f661a4b494b191875d1fc1c06dbc1c7ac961100bd5069d80f8f95a40e6434bd3",
+      "load_vector": 1612,
+      "embedded_browser": true,
+      "fast_directory": true,
+      "fast_launch": true,
+      "file_protocol": "ramboard",
+      "resident_preserved": true,
+      "marker_0710": "5a",
+      "hardware_timing": false
+    },
+    {
+      "cartridge": "via",
+      "scenario": "transfers-final",
+      "passed": true,
+      "cart_rom_sha256": "d92b02af03006264bda9ec38849a1247aa4a43798ab2d078d84e70cb0b923b59",
+      "drive_rom_sha256": "afdc855c331043a1a891572127bb7ef8941a08ea1ed03cb117d66565369b5a95",
+      "checks": [
+        {
+          "immediate": true,
+          "directory": false,
+          "bytes": 56003,
+          "fast_cycles": 6052885,
+          "preceding_parobek_load": {
+            "protocol": "ramboard",
+            "cycles": 1817582,
+            "bytes": 1025,
+            "status": "a5000354",
+            "load_address": 20480
+          }
+        },
+        {
+          "immediate": false,
+          "directory": false,
+          "bytes": 56003,
+          "fast_cycles": 7970250,
+          "preceding_parobek_load": {
+            "protocol": "ramboard",
+            "cycles": 1899507,
+            "bytes": 1025,
+            "status": "a5000354",
+            "load_address": 20480
+          }
+        },
+        {
+          "immediate": false,
+          "directory": true,
+          "bytes": 4418,
+          "fast_cycles": 2185971,
+          "preceding_parobek_load": {
+            "protocol": "ramboard",
+            "cycles": 1802907,
+            "bytes": 1025,
+            "status": "a5000354",
+            "load_address": 20480
+          }
+        }
+      ],
+      "final_parobek_load": {
+        "protocol": "ramboard",
+        "cycles": 1770792,
+        "bytes": 1025,
+        "status": "a5000354",
+        "load_address": 20480
+      },
+      "resident_preserved": true,
+      "hardware_timing": false,
+      "performance_comparison": false
+    },
+    {
+      "cartridge": "cpld",
+      "scenario": "embedded-browser-final",
+      "passed": true,
+      "cart_rom_sha256": "a55fdae553e5d1e5bf4a080da7897983226a7e60618c1e10577c0fd5087a6ec6",
+      "drive_rom_sha256": "afdc855c331043a1a891572127bb7ef8941a08ea1ed03cb117d66565369b5a95",
+      "image_sha256": "f661a4b494b191875d1fc1c06dbc1c7ac961100bd5069d80f8f95a40e6434bd3",
+      "load_vector": 1612,
+      "embedded_browser": true,
+      "fast_directory": true,
+      "fast_launch": true,
+      "file_protocol": "ramboard",
+      "resident_preserved": true,
+      "marker_0710": "5a",
+      "hardware_timing": false
+    },
+    {
+      "cartridge": "cpld",
+      "scenario": "transfers-final",
+      "passed": true,
+      "cart_rom_sha256": "a55fdae553e5d1e5bf4a080da7897983226a7e60618c1e10577c0fd5087a6ec6",
+      "drive_rom_sha256": "afdc855c331043a1a891572127bb7ef8941a08ea1ed03cb117d66565369b5a95",
+      "checks": [
+        {
+          "immediate": true,
+          "directory": false,
+          "bytes": 56003,
+          "fast_cycles": 6052639,
+          "preceding_parobek_load": {
+            "protocol": "ramboard",
+            "cycles": 1818384,
+            "bytes": 1025,
+            "status": "a5000354",
+            "load_address": 20480
+          }
+        },
+        {
+          "immediate": false,
+          "directory": false,
+          "bytes": 56003,
+          "fast_cycles": 7626172,
+          "preceding_parobek_load": {
+            "protocol": "ramboard",
+            "cycles": 1579929,
+            "bytes": 1025,
+            "status": "a5000354",
+            "load_address": 20480
+          }
+        },
+        {
+          "immediate": false,
+          "directory": true,
+          "bytes": 4418,
+          "fast_cycles": 2188121,
+          "preceding_parobek_load": {
+            "protocol": "ramboard",
+            "cycles": 1798788,
+            "bytes": 1025,
+            "status": "a5000354",
+            "load_address": 20480
+          }
+        }
+      ],
+      "final_parobek_load": {
+        "protocol": "ramboard",
+        "cycles": 1792620,
+        "bytes": 1025,
+        "status": "a5000354",
+        "load_address": 20480
+      },
+      "resident_preserved": true,
+      "hardware_timing": false,
+      "performance_comparison": false
+    }
+  ]
+}

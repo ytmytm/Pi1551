@@ -4,6 +4,11 @@
 !ifndef TRACK { TRACK=0 }
 !ifndef SECTOR { SECTOR=0 }
 *=$0800
+ ; RAMBOard/Parobek returns at EOI before the drive's ROM tail is idle.
+ ; Stock VICE behaves the same: wait before the next KERNAL device probe.
+ready:
+ lda $fef1 : and #3 : bne ready
+ bit $fef2 : bpl ready
  jsr $ffcc
  lda #1 : jsr $ffc3
  lda #15 : jsr $ffc3
@@ -25,8 +30,9 @@
  lda #$70 : jsr $ff96
 }
  sei
- lda #0 : sta $fef3 : sta $fef0 : sta $fef2 : sta $fa
- lda #$10 : sta $fb
+ lda #0 : sta $fef3 : sta $fef0 : sta $fef2 : sta $9d
+ ; $FB is the KERNAL ROM-bank selector, so use the LOAD pointer instead.
+ lda #$10 : sta $9e
  lda #0 : sta dav
 next:
  lda dav
@@ -39,16 +45,16 @@ high:
  bit $fef2
  bpl high
 receive:
- lda $fef0 : ldy #0 : sta ($fa),y
- inc $fa
+ lda $fef0 : ldy #0 : sta ($9d),y
+ inc $9d
  bne +
- inc $fb
+ inc $9e
 +
  ldx $fef1
  lda dav : eor #$40 : sta dav : sta $fef2
  txa : and #3 : beq next
  lda #$40 : sta $fef2
- lda $fa : sta $0703 : lda $fb : sta $0704
+ lda $9d : sta $0703 : lda $9e : sta $0704
  lda #$ff : sta $fef3
  cli
  jsr $ffab
