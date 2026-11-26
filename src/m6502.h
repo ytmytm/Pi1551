@@ -543,6 +543,7 @@ public:
 	void SetA(u8 value) { a = value; }
 	u8 GetX() const { return x;	}
 	u8 GetY() const { return y; }
+	void SetY(u8 value) { y = value; }
 	u8 GetStatus() const { return status; }
 	// Emulate the 6502's SYNC signal and pin
 	bool SYNC(void) const { return addressModeCycleFn == &M6502::DispatchCycle<&M6502::InstructionFetch>; }

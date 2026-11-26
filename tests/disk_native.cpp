@@ -6,6 +6,9 @@
 #include <vector>
 extern void NativeFatFSFail(const std::string& operation);
 extern "C" void SetACTLed(int) {}
+static bool WriteSector(void* context,u8 track,u8 sector,const u8* bytes) {
+    return static_cast<DiskImage*>(context)->SetDecodedSector(track,sector,bytes);
+}
 static bool Sector(void* context,u8 track,u8 sector,u8* bytes) {
     return static_cast<DiskImage*>(context)->GetDecodedSector(track,sector,bytes);
 }
@@ -33,6 +36,28 @@ int main(int argc,char** argv) {
     CHECK(!cbm_image_mount("/no-such-file.d81")); CHECK(cbm_image_is_mounted()); CHECK(cbm_image_get_fs()->file == originalFile);
     NativeFatFSFail("sync"); CHECK(!cbm_image_sync()); CHECK(cbm_image_is_mounted()); CHECK(cbm_image_sync());
     cbm_image_unmount(); CHECK(!cbm_image_is_mounted());
+    CHECK(cbm_image_mount_d64_sector_reader(argv[1],Sector,disk,WriteSector));
+    u8 before[3][256],payload[3][256],decoded[256];
+    const u8 tracks[]={17,18,18},sectors[]={20,0,1};
+    for(unsigned n=0;n<3;++n) {
+        CHECK(disk->GetDecodedSector(tracks[n],sectors[n],before[n]));
+        for(unsigned i=0;i<256;++i)payload[n][i]=i*37+n;
+    }
+    CHECK(cbm_image_block_io_begin(17,20,3,bytes,true));CHECK(bytes==768);
+    for(unsigned n=0;n<3;++n)for(unsigned i=0;i<256;++i)CHECK(cbm_image_block_io_write_byte(payload[n][i]));
+    CHECK(!cbm_image_block_io_write_byte(0));cbm_image_block_io_end();CHECK(disk->IsDirty());
+    for(unsigned n=0;n<3;++n) {CHECK(disk->GetDecodedSector(tracks[n],sectors[n],decoded));CHECK(!memcmp(payload[n],decoded,256));}
+    CHECK(cbm_image_block_io_begin(17,20,3,bytes,false));
+    for(unsigned n=0;n<3;++n)for(unsigned i=0;i<256;++i){u8 byte;CHECK(cbm_image_block_io_read_byte(byte));CHECK(byte==payload[n][i]);}
+    cbm_image_block_io_end();
+    CHECK(cbm_image_block_io_begin(17,20,1,bytes,true));
+    for(unsigned i=0;i<127;++i)CHECK(cbm_image_block_io_write_byte(0));
+    cbm_image_block_io_end();CHECK(disk->GetDecodedSector(17,20,decoded));CHECK(!memcmp(payload[0],decoded,256));
+    disk->SetReadOnly(true);CHECK(!disk->SetDecodedSector(17,20,payload[0]));disk->SetReadOnly(false);
+    CHECK(!disk->SetDecodedSector(0,0,payload[0]));CHECK(!disk->SetDecodedSector(255,0,payload[0]));
+    for(unsigned n=0;n<3;++n)CHECK(disk->SetDecodedSector(tracks[n],sectors[n],before[n]));
+    cbm_image_unmount();CHECK(disk->Flush());
+    puts("PASS live GCR sector writes/checksum, cross-track block IO, partial-sector abort and protection");
     disk->Close();
     const unsigned lengths[] = {2,4,253,254,255,508,509,60000};
     for (unsigned length : lengths) {

@@ -62,28 +62,14 @@
 - check if device change with U0> works
 - check if sd2iec commands listed in local documentation still work
 
-+ (obsolete, tcbm2sd protocol supported within browser mode and disk images except D64)
-  U0 disabled by changing status from 'TCBM2SD' into 'TCBM3SD' COMPAT in reset msg
-  so that it's not recognized by BOOT.T2SD directory browser
-  this doesn't prevent fastloaders from working from D81 images (Alpharay, Price of Persia)
-  from games patched for TCBM2SD
-  The reason is that D64 support is faulty and it can't be disabled in the BOOT.T2SD selectively
-    - fastdir/fastload (secondary $70)/U0 commands work for browser and d71/81/80/82 images
-    + browser and D71/D80/D81/D82 fastdir/fastload regression: see PI1551-BROWSER-BACKPORT.md
-    - fastdir works on d64/g64
-    - trouble is with D64 and fast protocol
-        - turbo outrun load fails somewhere in the middle of the load
-            (worked at 7e6ceff8a805f244edb535bbf4a5a2ffd3c18b35 broken later)
-    - maybe this needs a clean room implementation based on https://www.pagetable.com/?p=1324
-      and Arduino (only at future stage add support for multiple channels for BASIC operations)
-      to decouple it from legacy IEC code
-    - block read doesn't work (block-rw prg with d64 mounted)
-
-- tcbm2sd fastloader still not supported within D64 disk images
-    - breaks D64 games patched for tcbm2sd
++ TCBM2SD fast protocol within full D64 emulation: U0 filename/track-sector,
+    fast block I/O and TKSA $70 file/directory handoffs.
+    + Original/patched Giana Sisters, Turbo Outrun, GEOS desktop and BOOT.T2SD
+      tested using production Pi1551 backend in VICE; see PI1551-D64-FAST-HOOKS.md.
+    + ROM LOAD still works after fast transfers; ROM signatures guard hooks.
+    - Physical Raspberry Pi GPIO timing remains to be qualified on hardware.
 + D71/D80/D81/D82 browser SAVE and sequential OPEN read/write, transactional image edits.
     + BAM and file payloads checked against VICE c1541; see PI1551-BROWSER-BACKPORT.md.
-    - D64/G64 emulation fastloader issues above remain a separate task.
 
 
 # Tests

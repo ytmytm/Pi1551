@@ -8,8 +8,21 @@
 #include <cstdlib>
 #include <string>
 #include <vector>
+#include <fstream>
+#ifdef PI1551_TEST_EMULATION
+#include "Pi1551FastHooks.h"
+#include "cbm_diskimage.h"
+ROMs roms;
+Pi1551 pi1551;
+u8 s_u8Memory[0xc000];
+extern u8 read6502_1551(u16);
+extern void write6502_1551(u16,u8);
+static bool emulationBlocking=false,resetPending=false;
+static DiskImage disk;
+#endif
 extern "C" {
 extern uint8_t plus4tcbm_outputa[2],plus4tcbm_outputb[2],plus4tcbm_outputc[2];
+void keyboard_set_keyarr(int,int,int);
 void plus4tcbm_update_pa(uint8_t,unsigned);
 void plus4tcbm_update_pc(uint8_t,unsigned);
 }
@@ -46,7 +59,10 @@ static void publish() {
     plus4tcbm_update_pc(control,unit);
 }
 extern "C" u32 Pi1551NativeRead32(unsigned address) {
-    if(probe && ticks%1000000==0)probe->dump();
+    if(getenv("PI1551_TEST_TRACE") && probe && ticks%1000000==0)probe->dump();
+#ifdef PI1551_TEST_EMULATION
+    if(emulationBlocking && address==ARM_SYSTIMER_CLO)
+#endif
     swapcontext(&drive,&host);
     if(address==ARM_SYSTIMER_CLO)return ticks/2;
     if(address!=ARM_GPIO_GPLEV0)return 0;
@@ -73,7 +89,73 @@ static void run() {
     Probe commands;probe=&commands;
     commands.SetLowercaseBrowseModeFilenames(getenv("PI1551_TEST_LOWERCASE") && *getenv("PI1551_TEST_LOWERCASE")=='1');
     commands.Initialise();commands.SimulateIECBegin();
+#ifdef PI1551_TEST_EMULATION
+    std::ifstream rom(getenv("PI1551_TEST_ROM"),std::ios::binary);
+    rom.read(reinterpret_cast<char*>(roms.ROMImage1551[0]),32768);
+    roms.ROM1551Sizes[0]=rom.gcount();
+    options.SetRuntime(oled::Setting::RAM,rom.gcount()==32768);
+    FIL file;UINT length=0;const char* path=getenv("PI1551_TEST_DISK");
+    if(f_open(&file,path,FA_READ)!=FR_OK)abort();
+    f_read(&file,DiskImage::readBuffer,1024*1024,&length);f_close(&file);
+    FILINFO info{};f_stat(path,&info);if(!disk.OpenD64(&info,DiskImage::readBuffer,length))abort();
+    pi1551.drive.SetTPI(&pi1551.TPI);pi1551.drive.Insert(&disk);
+    TCBM_Bus::TPI=&pi1551.TPI;TCBM_Bus::port=pi1551.TPI.GetPortA();
+    pi1551.Reset();pi1551.SetDeviceID(8+unit);
+    pi1551.m6502.SetBusFunctions(read6502_1551,write6502_1551);
+    commands.SetMountedDiskImagePath(path);
+    for(unsigned boot=0;boot<1012787;++boot) {
+        pi1551.m6502.Step();
+        if(!(boot&1)) {pi1551.Update(16);pi1551.EndMicrosecond();}
+        if(pi1551.m6502.SYNC() && pi1551.m6502.GetPC()==0xeabd)break;
+    }
+    resetPending=false;
+    fprintf(stderr,"EMU ready pc=%04x rom=%u\n",pi1551.m6502.GetPC(),roms.Get1551ROMSize());
+    unsigned cycle=0;bool hooks=!getenv("PI1551_TEST_NO_HOOKS");
+    for(;;) {
+        swapcontext(&drive,&host);
+        if(resetPending) {pi1551.Reset();pi1551.m6502.Reset();resetPending=false;}
+        TCBM_Bus::ReadEmulationMode1551();
+        if(getenv("PI1551_TEST_TRACE") && pi1551.m6502.SYNC() && pi1551.m6502.GetPC()==0xf19d && s_u8Memory[2]&0x80)fprintf(stderr,"IRQ job=%02x motor=%u\n",s_u8Memory[2],pi1551.drive.IsMotorOn());
+        if(pi1551.m6502.SYNC() && pi1551.m6502.GetPC()==0xfa33 && pi1551.m6502.GetA()==0xa7)pi1551.m6502.SetA(1);
+        if(hooks && pi1551.m6502.SYNC()) {
+            emulationBlocking=true;
+            if(Pi1551FastHooks::Apply(pi1551,roms,commands,s_u8Memory))
+                fprintf(stderr,"HOOK transfer complete pc=%04x\n",pi1551.m6502.GetPC());
+            emulationBlocking=false;
+        }
+        pi1551.m6502.Step();TCBM_Bus::RefreshOuts1551();
+        if(!(cycle&1))pi1551.Update(16);
+        if(cycle++&1)pi1551.EndMicrosecond();
+        if(cycle%1000000==0)if(const char* dump=getenv("PI1551_TEST_DRIVE_RAM")) {
+            if(FILE* f=fopen(dump,"wb")) {fwrite(s_u8Memory,1,sizeof(s_u8Memory),f);fclose(f);}
+        }
+        if(getenv("PI1551_TEST_TRACE") && cycle%4000000==0)fprintf(stderr,"EMU pc=%04x hook=%u\n",pi1551.m6502.GetPC(),hooks);
+        if(getenv("PI1551_TEST_TRACE") && cycle%4000000==0)fprintf(stderr,"DIAG p=%02x IRQ=%u motor=%u track=%u sector=%u job=%02x %02x %02x %02x CPU=%02x DDR=%02x C=%02x/%02x\n",pi1551.m6502.GetStatus(),pi1551.m6502.IRQ.IsAsserted(),pi1551.drive.IsMotorOn(),pi1551.drive.Track(),pi1551.drive.SectorPos(),s_u8Memory[2],s_u8Memory[3],s_u8Memory[4],s_u8Memory[5],pi1551.TPI.GetPortCPU()->GetOutput(),pi1551.TPI.GetPortCPU()->GetDirection(),pi1551.TPI.GetPortC()->GetInput(),pi1551.TPI.GetPortC()->GetOutput());
+    }
+#else
     for(;;)commands.SimulateIECUpdate();
+#endif
+}
+// Same matrix injection as pico-1551's VICE adapter. VICE owns the host
+// keyboard; this does not alter RAM, loader code, or the TCBM handshake.
+static void pollKeyboard() {
+    static const char* path=getenv("PI1551_TEST_KEY_FILE");
+    static uint64_t release=0,next=0;
+    static unsigned sequence=0;
+    static int row=-1,col=0;
+    if(!path)return;
+    if(row>=0 && ticks>=release) {keyboard_set_keyarr(row,col,0);row=-1;}
+    if(ticks<next)return;
+    next=ticks+10000;
+    if(FILE* f=fopen(path,"r")) {
+        unsigned value;int r,c;
+        bool valid=fscanf(f,"%u %d %d",&value,&r,&c)==3;fclose(f);
+        if(valid && value!=sequence && r>=0 && r<8 && c>=0 && c<8) {
+            if(row>=0)keyboard_set_keyarr(row,col,0);
+            sequence=value;row=r;col=c;release=ticks+120000;
+            keyboard_set_keyarr(row,col,1);
+        }
+    }
 }
 extern "C" void p1551_backend_step(uint64_t count) {
     if(!ready) {
@@ -81,8 +163,12 @@ extern "C" void p1551_backend_step(uint64_t count) {
         getcontext(&drive);drive.uc_stack.ss_sp=stack;drive.uc_stack.ss_size=sizeof(stack);drive.uc_link=&host;
         makecontext(&drive,run,0);ready=true;
     }
-    for(uint64_t i=0;i<count;++i) { ++ticks;swapcontext(&host,&drive); }
+    for(uint64_t i=0;i<count;++i) { ++ticks;pollKeyboard();swapcontext(&host,&drive); }
 }
-extern "C" void p1551_backend_reset() {}
+extern "C" void p1551_backend_reset() {
+#ifdef PI1551_TEST_EMULATION
+resetPending=true;
+#endif
+}
 extern "C" void p1551_backend_attach(const char*) {}
 extern "C" void p1551_backend_detach() {}

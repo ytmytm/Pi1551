@@ -44,6 +44,7 @@ void uspi_CleanAndInvalidateDataCacheRange(u32 nAddress, u32 nLength);
 #if defined(PI1551SUPPORT)
 #include "tcbm_commands.h"
 #include "Pi1551.h"
+#include "Pi1551FastHooks.h"
 #include "Pi1551Oled.h"
 #include "pi1551_sound.h"
 #include "cbm_diskimage.h"
@@ -2194,143 +2195,25 @@ EXIT_TYPE Emulate1541(FileBrowser* fileBrowser)
 #endif
 
 #if defined(PI1551SUPPORT)
-static bool Pi1551DecodedSectorReader(void* context, u8 track, u8 sector, u8* buffer)
-{
-	DiskImage* image = static_cast<DiskImage*>(context);
-	return image && image->GetDecodedSector(track, sector, buffer);
-}
-
-static void Pi1551MountDecodedG64ForBrowserHandoff()
-{
-	const char* path = m_TCBM_Commands.GetMountedDiskImagePath();
-	if (!path || DiskImage::GetDiskImageTypeViaExtention(path) != DiskImage::G64)
-		return;
-
-	DiskImage* image = pi1551.drive.GetDiskImage();
-	if (image)
-		cbm_image_mount_d64_sector_reader(path, Pi1551DecodedSectorReader, image);
-}
+static bool Pi1551DecodedSectorReader(void* context,u8 track,u8 sector,u8* data)
+{ return static_cast<DiskImage*>(context)->GetDecodedSector(track,sector,data); }
 
 static void Pi1551ApplyNewInstructionTraps(u16 pc, EXIT_TYPE& exitReason)
 {
-	// Motor spin-up delay skip trap: if PC is at 0xFA33 and accumulator is 0xA7, change it to 0x01
-	// This skips the motor spin-up delay in the 1551 ROM
-	if (options.SkipMotorSpinUpDelay() && pc == 0xFA33)
-	{
-		if (pi1551.m6502.GetA() == 0xA7)
-		{
-			pi1551.m6502.SetA(0x01);
-		}
-	}
-
-	// CD command trap: intercept CD_/CD:_/CD../CD:.. commands at PC=0xc230
-	// Input buffer length is at 0xa4, buffer data starts at 0x0200
-	// If we detect a CD command, set buffer length to 0 to make ROM ignore it
-	// and request a directory pop in browser mode
-	if (pc == 0xc230)
-	{
-		u8 bufferLen = peek6502_1551(0xa4);
-		u8 secondary = peek6502_1551(0x7d);
-		if ((secondary & 0x80) && (secondary & 0x0f) != 15 && bufferLen > 0)
-		{
-			u8 commandBuf[64];
-			u8 copyLen = bufferLen;
-			if (copyLen > sizeof(commandBuf))
-				copyLen = sizeof(commandBuf);
-			for (u8 i = 0; i < copyLen; ++i)
-				commandBuf[i] = peek6502_1551(static_cast<u16>(0x0200 + i));
-
-			m_TCBM_Commands.MirrorEmulationOpenCommand(secondary & 0x0f, commandBuf, copyLen);
-		}
-
-		if (bufferLen >= 2)
-		{
-			u8 byte0 = peek6502_1551(0x0200);
-			u8 byte1 = peek6502_1551(0x0201);
-
-			if (byte0 == 'U' && byte1 == '0')
-			{
-				u8 commandBuf[64];
-				u8 copyLen = bufferLen;
-				if (copyLen > sizeof(commandBuf))
-					copyLen = sizeof(commandBuf);
-				for (u8 i = 0; i < copyLen; ++i)
-					commandBuf[i] = peek6502_1551(static_cast<u16>(0x0200 + i));
-
-				Pi1551MountDecodedG64ForBrowserHandoff();
-				if (m_TCBM_Commands.InterceptEmulationU0Command(commandBuf, copyLen))
-				{
-					write6502_1551(0xa4, 0);
-					pi1551.m6502.SetPC(0xC283);
-				}
-			}
-			else if (bufferLen >= 3)
-			{
-			u8 byte2 = peek6502_1551(0x0202);
-
-			bool isPopDir = false;
-
-			if (byte0 == 0x43 && byte1 == 0x44) // "CD"
-			{
-				if (byte2 == 0x5F) // "CD_"
-				{
-					isPopDir = true;
-				}
-				else if (byte2 == 0x2E && bufferLen >= 4) // "CD.."
-				{
-					u8 byte3 = peek6502_1551(0x0203);
-					if (byte3 == 0x2E)
-						isPopDir = true;
-				}
-				else if (byte2 == 0x3A && bufferLen >= 4) // "CD:..."
-				{
-					u8 byte3 = peek6502_1551(0x0203);
-					if (byte3 == 0x5F) // "CD:_"
-					{
-						isPopDir = true;
-					}
-					else if (byte3 == 0x2E && bufferLen >= 5) // "CD:.."
-					{
-						u8 byte4 = peek6502_1551(0x0204);
-						if (byte4 == 0x2E)
-							isPopDir = true;
-					}
-				}
-			}
-
-			if (isPopDir)
-			{
-				// Clear ROM input buffer so it ignores the command
-				write6502_1551(0xa4, 0);
-
-				// Request directory pop in browser mode and exit emulation
-				m_TCBM_Commands.RequestPopDir();
-				emulating = IEC_COMMANDS;
-				exitReason = EXIT_CD;
-			}
-			}
-		}
-	}
-
-	// Fast TALK secondary (0x7x): hand off to browser-mode TCBM handler
-	if (pc == 0xC0E4)
-	{
-		u8 talkActive = peek6502_1551(0x5B);
-		u8 secondary = peek6502_1551(0x7D);
-		if (talkActive && (secondary & 0xF0) == 0x70
-			&& m_TCBM_Commands.ShouldHandoffEmulationFastTalk())
-		{
-			u8 channel = secondary & 0x0F;
-			write6502_1551(0x7C, secondary & 0x0F);
-			m_TCBM_Commands.CompleteEmulationSecondaryCommandAck();
-			Pi1551MountDecodedG64ForBrowserHandoff();
-			m_TCBM_Commands.HandleEmulationFastTalkHandoff(channel);
-			m_TCBM_Commands.RunBrowserModeTransferUntilIdle();
-			write6502_1551(0x5B, 0);
-			write6502_1551(0x5C, 0);
-			pi1551.m6502.SetPC(0xEABD);
-		}
-	}
+    if (options.SkipMotorSpinUpDelay() && pc==0xfa33 && pi1551.m6502.GetA()==0xa7)
+        pi1551.m6502.SetA(1);
+    if(Pi1551FastHooks::Apply(pi1551,roms,m_TCBM_Commands,s_u8Memory))return;
+    // Keep the browser parent-directory extension on the command channel.
+    if(pc!=0xc230 || (peek6502_1551(0x7d)&15)!=15)return;
+    const u8 length=peek6502_1551(0xa4);
+    if(length<3 || s_u8Memory[0x200]!='C' || s_u8Memory[0x201]!='D')return;
+    unsigned start=s_u8Memory[0x202]==':'?3:2;
+    bool pop=start<length && s_u8Memory[0x200+start]=='_';
+    pop=pop || (start+2<=length && s_u8Memory[0x200+start]=='.' && s_u8Memory[0x201+start]=='.');
+    if(pop) {
+        write6502_1551(0xa4,0);m_TCBM_Commands.RequestPopDir();
+        emulating=IEC_COMMANDS;exitReason=EXIT_CD;
+    }
 }
 
 EXIT_TYPE Emulate1551(FileBrowser* fileBrowser)
@@ -2442,14 +2325,6 @@ EXIT_TYPE Emulate1551(FileBrowser* fileBrowser)
 		}
 
 		TCBM_Bus::PollGPIOInputs1551();
-		TCBM_Commands::TCBMState tcbmState = m_TCBM_Commands.GetState();
-		bool browserFastTransfer =
-			tcbmState == TCBM_Commands::TCBM_STATE_FASTLOAD ||
-			tcbmState == TCBM_Commands::TCBM_STATE_FASTDIR ||
-			tcbmState == TCBM_Commands::TCBM_STATE_FAST_BLOCKREAD ||
-			tcbmState == TCBM_Commands::TCBM_STATE_FAST_BLOCKWRITE;
-		if (browserFastTransfer && !TCBM_Bus::GetPI_DAV())
-			m_TCBM_Commands.RunBrowserModeTransferUntilIdle();
 
 		slowUiTick = (--uiPollCountdown <= 0);
 		if (slowUiTick)

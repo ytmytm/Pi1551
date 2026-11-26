@@ -4,8 +4,9 @@
 import argparse,os,re,socket,subprocess,time,json
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('--vice-data',type=Path,required=True);p.add_argument('--dos-rom',type=Path,required=True);p.add_argument('--c1541',type=Path,required=True);p.add_argument('--track-sector-only',action='store_true');p.add_argument('--skip-fast',action='store_true');p.add_argument('--formats',nargs='+',default=['fat','d71','d80','d81','d82']);p.add_argument('--micro-prg',type=Path);p.add_argument('--picture',type=Path,action='append',default=[]);a=p.parse_args()
-out=root/('build/browser-ts' if a.track_sector_only else 'build/browser-io');out.mkdir(parents=True,exist_ok=True)
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('--vice-data',type=Path,required=True);p.add_argument('--dos-rom',type=Path,required=True);p.add_argument('--c1541',type=Path,required=True);p.add_argument('--emulation',action='store_true');p.add_argument('--track-sector-only',action='store_true');p.add_argument('--skip-fast',action='store_true');p.add_argument('--formats',nargs='+',default=['fat','d71','d80','d81','d82']);p.add_argument('--micro-prg',type=Path);p.add_argument('--picture',type=Path,action='append',default=[]);a=p.parse_args()
+if a.emulation:a.formats=['d64']
+out=root/('build/d64-emulation-io-'+a.dos_rom.stem if a.emulation else 'build/browser-ts' if a.track_sector_only else 'build/browser-io');out.mkdir(parents=True,exist_ok=True)
 results=[]
 for kind in a.formats:
  work=out/kind;work.mkdir(exist_ok=True);card=work/'card';card.mkdir(exist_ok=True)
@@ -21,10 +22,13 @@ for kind in a.formats:
  for picture in a.picture:
   if kind=='fat':(card/picture.name).write_bytes(picture.read_bytes())
   else:subprocess.run([a.c1541,card/('TEST.'+kind.upper()),'-write',picture,picture.name.lower()],check=True,stdout=subprocess.DEVNULL)
- prg=work/'host.prg';subprocess.run(['acme','-f','cbm','-DIMAGE_TYPE='+('0' if kind=='fat' else kind[1:]),'-o',prg,root/'tests/vice/browser_io.asm'],check=True)
+ if a.emulation:
+  original=work/'original.prg';original.write_bytes(b'\x00\x50'+bytes((i*31+7)&255 for i in range(1025)))
+  subprocess.run([a.c1541,card/('TEST.'+kind.upper()),'-write',original,'saved'],check=True,stdout=subprocess.DEVNULL)
+ prg=work/'host.prg';subprocess.run(['acme','-f','cbm','-DIMAGE_TYPE='+('0' if kind=='fat' or a.emulation else kind[1:]),'-o',prg,root/('tests/vice/d64_rom_io.asm' if a.emulation else 'tests/vice/browser_io.asm')],check=True)
  with socket.socket() as port_socket:port_socket.bind(('127.0.0.1',0));port=port_socket.getsockname()[1]
- cmd=[root/'build/vice-browser/xplus4','-default','-directory',a.vice_data,'-console','+sound','-warp','+trapdevice8','-drive8type','1551','-drive8truedrive','-drive8ram8000','-dos1551',a.dos_rom,'-remotemonitor','-remotemonitoraddress',f'ip4://127.0.0.1:{port}']
- log=(work/'vice.log').open('w');proc=subprocess.Popen(list(map(str,cmd)),env=dict(os.environ,PI1551_TEST_ROOT=str(card),PI1551_TEST_LOWERCASE='1' if a.micro_prg else '0'),stdout=log,stderr=subprocess.STDOUT)
+ cmd=[root/('build/vice-emulation/xplus4' if a.emulation else 'build/vice-browser/xplus4'),'-default','-directory',a.vice_data,'-console','+sound','-warp','+trapdevice8','-drive8type','1551','-drive8truedrive','-drive8ram8000','-dos1551',a.dos_rom,'-remotemonitor','-remotemonitoraddress',f'ip4://127.0.0.1:{port}']
+ log=(work/'vice.log').open('w');proc=subprocess.Popen(list(map(str,cmd)),env=dict(os.environ,PI1551_TEST_ROOT=str(card),PI1551_TEST_DISK='TEST.'+kind.upper(),PI1551_TEST_ROM=str(a.dos_rom.resolve()),PI1551_TEST_LOWERCASE='1' if a.micro_prg else '0'),stdout=log,stderr=subprocess.STDOUT)
  transcript=[]
  try:
   deadline=time.monotonic()+30
@@ -49,9 +53,9 @@ for kind in a.formats:
   time.sleep(.5)
   payload=bytes((i*31+7)&255 for i in range(1025));source=work/'source.prg';source.write_bytes(b'\x00\x50'+payload)
   monitor(f'load "{prg}" 0');monitor(f'load "{source}" 0');monitor('g $2000')
-  deadline=time.monotonic()+120;previous=None
+  deadline=time.monotonic()+(300 if a.emulation else 120);previous=None
   while time.monotonic()<deadline:
-   time.sleep(.05);reply=monitor('m $0700 $0702');match=re.search(r'>C:0700\s+([0-9a-fA-F]{2})\s+([0-9a-fA-F]{2})\s+([0-9a-fA-F]{2})',reply)
+   time.sleep(.5);reply=monitor('m $0700 $0702');match=re.search(r'>C:0700\s+([0-9a-fA-F]{2})\s+([0-9a-fA-F]{2})\s+([0-9a-fA-F]{2})',reply)
    if not match:raise RuntimeError('cannot parse stage '+reply)
    stage=int(match[1],16)
    if stage!=previous:print(kind,'stage',hex(stage),flush=True);previous=stage
@@ -62,16 +66,16 @@ for kind in a.formats:
   def memory(addr,size):
    path=work/f'memory-{addr:x}.bin';monitor('bank ram');monitor(f'bsave "{path}" 0 ${addr:04x} ${addr+size-1:04x}');monitor('bank default');return path.read_bytes()
   assert memory(0x5800,len(payload))==payload,'SAVE/LOAD bytes differ'
-  assert memory(0x6e0,9)==b'ONE\rTWO\r!','PRINT#/INPUT# channel continuation failed'
-  listing=memory(0x6000,6000);assert b'SAVED' in listing and b'PRINTED' in listing,'directory missing files'
+  if not a.emulation:assert memory(0x6e0,9)==b'ONE\rTWO\r!','PRINT#/INPUT# channel continuation failed'
+  listing=memory(0x6000,6000);assert b'SAVED' in listing and (a.emulation or b'PRINTED' in listing),'directory missing files'
   modes=[] if a.skip_fast else [(1,0,0,0),(0,0,0,0),(0,1,0,0)]
   if kind!='fat':
    def sectors(t):
     if kind=='d81':return 40
-    if kind=='d71':
+    if kind in ('d64','d71'):
      t=(t-1)%35+1;return 21 if t<18 else 19 if t<25 else 18 if t<31 else 17
     t=(t-1)%77+1;return 29 if t<40 else 27 if t<54 else 25 if t<65 else 23
-   dt,ds=(40,3) if kind=='d81' else (18,1) if kind=='d71' else (39,1)
+   dt,ds=(40,3) if kind=='d81' else (18,1) if kind in ('d64','d71') else (39,1)
    off=256*(sum(sectors(t) for t in range(1,dt))+ds)
    raw=(card/('TEST.'+kind.upper())).read_bytes();track,sector=raw[off+3:off+5]
    if a.track_sector_only:modes=[]
@@ -82,7 +86,7 @@ for kind in a.formats:
    monitor(f'load "{fastprg}" 0');monitor('> $0700 00');monitor('g $0800')
    deadline=time.monotonic()+120
    while time.monotonic()<deadline:
-    time.sleep(.05);reply=monitor('m $0700 $0704')
+    time.sleep(.5);reply=monitor('m $0700 $0704')
     match=re.search(r'>C:0700\s+([0-9a-fA-F]{2})',reply)
     if match and int(match[1],16)==0xa5:break
     if match and int(match[1],16)==0xff:raise RuntimeError('fast OPEN failed: '+reply)
@@ -92,6 +96,20 @@ for kind in a.formats:
    if directory:assert len(received)>4096 and b'EXTRA129' in received,'fast directory truncated'
    else:assert received==large,'large fastload mismatch'
    print('PASS',kind,'fast',immediate,directory,len(received),'bytes','TS' if track else '',flush=True)
+  if a.emulation:
+   # Repeat ordinary ROM I/O after all hooks: a lost JSR frame or bus owner
+   # leaves this LOAD hung even when the fast payload itself was correct.
+   monitor(f'load "{prg}" 0');monitor('> $0700 00');monitor('g $2000')
+   deadline=time.monotonic()+300
+   while time.monotonic()<deadline:
+    time.sleep(.5);reply=monitor('m $0700 $0702')
+    if re.search(r'>C:0700\s+a5',reply,re.I):break
+    assert not re.search(r'>C:0700\s+ff',reply,re.I), 'ROM LOAD after fast transfer failed: '+reply
+    monitor('g')
+   else:raise RuntimeError('ROM LOAD after fast transfer watchdog')
+   assert memory(0x5800,len(payload))==payload
+   assert b'EXTRA129' in memory(0x6000,6000)
+   print('PASS d64 ordinary ROM LOAD after fast transfers',flush=True)
   if a.micro_prg:
    def run_to(addr,stops):
     monitor('delete')
@@ -99,7 +117,7 @@ for kind in a.formats:
     monitor(f'g ${addr:04x}')
     limit=time.monotonic()+120
     while time.monotonic()<limit:
-     time.sleep(.1);reply=monitor('r')
+     time.sleep(.5);reply=monitor('r')
      for stop in stops:
       if re.search(r'^.;'+format(stop,'04x')+r'\s',reply,re.I|re.M):return stop
      monitor('g')
@@ -129,7 +147,7 @@ for kind in a.formats:
    assert b'TEST' not in final_index,'Micro deleted picture remains in index'
    for picture in a.picture:assert picture.name.split('.',1)[1].upper().encode() in final_index,'Micro sample missing from index'
    print('PASS',kind,'Micro Illustrator save/index/load/delete and sample pictures',flush=True)
-  results.append(dict(format=kind,passed=True,fast_tested=not a.skip_fast,micro_illustrator_tested=bool(a.micro_prg),sample_pictures_tested=len(a.picture),checks=['KERNAL SAVE/LOAD 1025 bytes','OPEN/PRINT#/CLOSE','OPEN/CHRIN/CLOSE','UNLISTEN/UNTALK channel continuation','directory'],hardware_timing=False,filesystem='POSIX FatFs adapter'))
+  results.append(dict(format=kind,passed=True,fast_tested=not a.skip_fast,micro_illustrator_tested=bool(a.micro_prg),sample_pictures_tested=len(a.picture),checks=(['KERNAL LOAD 1025 bytes before and after fast transfers','full ROM and fast directory','U0 filename','TKSA $70 filename','U0 track/sector'] if a.emulation else ['KERNAL SAVE/LOAD 1025 bytes','OPEN/PRINT#/CLOSE','OPEN/CHRIN/CLOSE','UNLISTEN/UNTALK channel continuation','directory']),hardware_timing=False,filesystem='POSIX FatFs adapter'))
   print('PASS',kind,flush=True)
  finally:
   (work/'monitor.json').write_text(json.dumps(transcript,indent=2)+'\n');proc.terminate()

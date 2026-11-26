@@ -29,6 +29,10 @@ static struct CbmImageSession {
 static struct {
 	bool active;
 	bool writeMode;
+    u32 remaining;
+    CbmTrackSector ts;
+    unsigned cursor;
+    u8 buffer[256];
 } s_blockIo = {};
 static bool s_writeProtected = false;
 void cbm_image_set_write_protected(bool value) { s_writeProtected = value; }
@@ -576,12 +580,13 @@ bool cbm_image_mount(const char* path)
     return true;
 }
 
-bool cbm_image_mount_d64_sector_reader(const char* path, CbmImageSectorReader reader, void* context)
+bool cbm_image_mount_d64_sector_reader(const char* path, CbmImageSectorReader reader, void* context, CbmImageSectorWriter writer)
 {
 	if (!reader || !context)
 		return false;
 
-	if (s_mount.active && path && path[0] != '\0' && strcasecmp(path, s_mount.path) == 0)
+	if (s_mount.active && path && path[0] != '\0' && strcasecmp(path, s_mount.path) == 0
+        && s_mount.fs.sectorReader==reader && s_mount.fs.sectorWriter==writer && s_mount.fs.sectorReaderContext==context)
 		return true;
 
 	cbm_image_unmount();
@@ -594,6 +599,7 @@ bool cbm_image_mount_d64_sector_reader(const char* path, CbmImageSectorReader re
 	s_mount.fs.dir.sector = 0;
 	s_mount.fs.file = nullptr;
 	s_mount.fs.sectorReader = reader;
+    s_mount.fs.sectorWriter = writer;
 	s_mount.fs.sectorReaderContext = context;
 	s_mount.fs.blocksfree = blocks_free(&s_mount.fs);
 	set_status(&s_mount.fs, 254, 0, 0);
@@ -1003,7 +1009,7 @@ bool cbm_image_block_io_begin(u8 track, u8 sector, u8 blockCount, u32& bytesOut,
 {
 	bytesOut = 0;
 	if (write && s_writeProtected) return false;
-	if (!s_mount.active || !s_mount.filOpen || blockCount == 0
+	if (!s_mount.active || (!s_mount.filOpen && !(write?s_mount.fs.sectorWriter!=nullptr:s_mount.fs.sectorReader!=nullptr)) || blockCount == 0
 		|| !cbm_di_valid_ts(s_mount.fs.type, track, sector))
 		return false;
 
@@ -1016,7 +1022,7 @@ bool cbm_image_block_io_begin(u8 track, u8 sector, u8 blockCount, u32& bytesOut,
 		return false;
 	}
 
-	if (write)
+	if (write && s_mount.filOpen)
 	{
 		f_close(s_mount.fil);
 		if (f_open(s_mount.fil, s_mount.path, FA_READ | FA_WRITE) != FR_OK)
@@ -1027,17 +1033,33 @@ bool cbm_image_block_io_begin(u8 track, u8 sector, u8 blockCount, u32& bytesOut,
 		s_mount.fs.file = s_mount.fil;
 	}
 
-	if (f_lseek(s_mount.fil, offset) != FR_OK)
+	if (s_mount.filOpen && f_lseek(s_mount.fil, offset) != FR_OK)
 		return false;
 
+    s_blockIo.remaining=bytesOut;
+    s_blockIo.ts={track,sector};
+    s_blockIo.cursor=write?0:256;
 	s_blockIo.active = true;
 	s_blockIo.writeMode = write;
 	return true;
 }
 
+static void advance_block_sector() {
+    if(++s_blockIo.ts.sector>=cbm_di_sectors_per_track(s_mount.fs.type,s_blockIo.ts.track)) {
+        ++s_blockIo.ts.track;s_blockIo.ts.sector=0;
+    }
+}
 bool cbm_image_block_io_read_byte(u8& data)
 {
-	if (!s_blockIo.active || s_blockIo.writeMode || !s_mount.filOpen)
+	if(s_blockIo.active && !s_blockIo.writeMode && s_mount.fs.sectorReader) {
+        if(!s_blockIo.remaining)return false;
+        if(s_blockIo.cursor==256) {
+            if(!s_mount.fs.sectorReader(s_mount.fs.sectorReaderContext,s_blockIo.ts.track,s_blockIo.ts.sector,s_blockIo.buffer))return false;
+            s_blockIo.cursor=0;advance_block_sector();
+        }
+        data=s_blockIo.buffer[s_blockIo.cursor++];--s_blockIo.remaining;return true;
+    }
+    if (!s_blockIo.active || s_blockIo.writeMode || !s_mount.filOpen)
 		return false;
 
 	UINT br = 0;
@@ -1048,7 +1070,18 @@ bool cbm_image_block_io_read_byte(u8& data)
 
 bool cbm_image_block_io_write_byte(u8 data)
 {
-	if (!s_blockIo.active || !s_blockIo.writeMode || !s_mount.filOpen)
+	if(s_blockIo.active && s_blockIo.writeMode && s_mount.fs.sectorWriter) {
+        if(!s_blockIo.remaining)return false;
+        s_blockIo.buffer[s_blockIo.cursor++]=data;--s_blockIo.remaining;
+        if(s_blockIo.cursor==256) {
+            if(!s_mount.fs.sectorWriter(s_mount.fs.sectorReaderContext,s_blockIo.ts.track,s_blockIo.ts.sector,s_blockIo.buffer)) {
+                s_blockIo.active=false;return false;
+            }
+            s_blockIo.cursor=0;advance_block_sector();
+        }
+        return true;
+    }
+    if (!s_blockIo.active || !s_blockIo.writeMode || !s_mount.filOpen)
 		return false;
 
 	UINT bw = 0;

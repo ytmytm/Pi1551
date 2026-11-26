@@ -24,7 +24,9 @@ player through the tape port only, without the TCBM ribbon cable.
 - SOLO/LIST media selection, mixed-format fliplists and `.lst` loading.
 - `.prg` files can be mounted as read-only virtual one-file disks without
   starting drive emulation; ordinary Commodore `LOAD` remains direct SD access.
-- Read-only file-level access to files inside D71, D81, D80, and D82 images.
+- File-level read/write access inside D71, D81, D80, and D82 images.
+- TCBM2SD fast file/directory and block transfers while D64 is fully emulated
+  ([hook contracts and VICE tests](docs/PI1551-D64-FAST-HOOKS.md)).
 - TAP playback and recording through the tape port. Matching
   IDX files let you jump directly to individual files on a tape and are created
   or updated automatically when recording a recognized Plus/4 `SAVE`.

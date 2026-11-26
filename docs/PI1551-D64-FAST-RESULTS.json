@@ -1,0 +1,124 @@
+{
+  "hardware_timing": false,
+  "initial_boot": "Monitor-deposited PRG; subsequent loads use TCBM bus",
+  "private_assets_in_git": false,
+  "gameplay_scope": "Startup/intro, not every level",
+  "cases": [
+    {
+      "case": "Giana Sisters original",
+      "scope": "intro",
+      "backend": "pi1551",
+      "hooks": true,
+      "checkpoint": "e00e",
+      "second_drive": false,
+      "image_sha256": "71e71aff4c71ccf9004d23474ad151a24877da23de8d630be2ab6fc8f282375f",
+      "boot_sha256": "92a0595f4d2680be299d76591a3156229a87632d983f56704048b49799d8a46e",
+      "application_sha256": "27f362fb337b93a6fee2d07720b7bcee0a667e1e19e207e26705541f36677f73"
+    },
+    {
+      "case": "Giana Sisters original",
+      "scope": "intro",
+      "backend": "pi1551",
+      "hooks": false,
+      "checkpoint": "e00e",
+      "second_drive": false,
+      "image_sha256": "71e71aff4c71ccf9004d23474ad151a24877da23de8d630be2ab6fc8f282375f",
+      "boot_sha256": "92a0595f4d2680be299d76591a3156229a87632d983f56704048b49799d8a46e",
+      "application_sha256": "27f362fb337b93a6fee2d07720b7bcee0a667e1e19e207e26705541f36677f73"
+    },
+    {
+      "case": "Giana Sisters original",
+      "scope": "intro",
+      "backend": "stock-vice",
+      "hooks": false,
+      "checkpoint": "e00e",
+      "second_drive": false,
+      "image_sha256": "71e71aff4c71ccf9004d23474ad151a24877da23de8d630be2ab6fc8f282375f",
+      "boot_sha256": "92a0595f4d2680be299d76591a3156229a87632d983f56704048b49799d8a46e",
+      "application_sha256": "27f362fb337b93a6fee2d07720b7bcee0a667e1e19e207e26705541f36677f73"
+    },
+    {
+      "case": "Giana Sisters TCBM2SD",
+      "scope": "intro",
+      "backend": "pi1551",
+      "hooks": true,
+      "checkpoint": "e00e",
+      "second_drive": false,
+      "image_sha256": "79866babba852e75d6969d7205eca21b06aabef403a6638a9f149e01ff158dc5",
+      "boot_sha256": "72f28f71259338383634fd17ffae53bd84151cd4539a679faa420d6ef4aea75c",
+      "application_sha256": "27f362fb337b93a6fee2d07720b7bcee0a667e1e19e207e26705541f36677f73"
+    },
+    {
+      "case": "Turbo Outrun original",
+      "scope": "intro",
+      "backend": "pi1551",
+      "hooks": true,
+      "checkpoint": "a0c6",
+      "second_drive": false,
+      "image_sha256": "22c16bb4e321e1c8708ed87b8812846e7e887bed9c741c4155e4b051139ca73e",
+      "boot_sha256": "6c4956d14a713e12d3192b55ae64b8fac76e7d4959cf5d959349c5cbb313b0b8",
+      "application_sha256": "d9519f48175a692a8c0eb9b003cce4c3c9ad2e033b8988d84e29c81207d2243f"
+    },
+    {
+      "case": "Turbo Outrun TCBM2SD",
+      "scope": "intro",
+      "backend": "pi1551",
+      "hooks": true,
+      "checkpoint": "a0c6",
+      "second_drive": false,
+      "image_sha256": "fab7552614f26adb5875590bac6092c93469c906952df728d608dad9c65f9d79",
+      "boot_sha256": "e6a538685236dfb94e2da099a7ef2cee8c6dc38c03b40f915fd195977c16e929",
+      "application_sha256": "d9519f48175a692a8c0eb9b003cce4c3c9ad2e033b8988d84e29c81207d2243f"
+    },
+    {
+      "case": "GEOS original",
+      "scope": "desktop",
+      "backend": "pi1551",
+      "hooks": true,
+      "checkpoint": "c2f6",
+      "second_drive": true,
+      "image_sha256": "ec6c6157075c5d4acb6954d138e67f5e53c37aee0f550bd247c75d677665f546",
+      "boot_sha256": "bf769079cf37f0dcffce077a61d328f7f8984aa77421ad9e24df79a17d0479ff",
+      "application_sha256": "3e5d9deaa69f405aaea83591caf2fcbd2b3fe344b411063acd12f37d4de2ee50"
+    },
+    {
+      "case": "GEOS original",
+      "scope": "desktop",
+      "backend": "stock-vice",
+      "hooks": false,
+      "checkpoint": "c2f6",
+      "second_drive": true,
+      "image_sha256": "ec6c6157075c5d4acb6954d138e67f5e53c37aee0f550bd247c75d677665f546",
+      "boot_sha256": "bf769079cf37f0dcffce077a61d328f7f8984aa77421ad9e24df79a17d0479ff",
+      "application_sha256": "5c36d3aaef370b07f6ff7f6ad9f2a0900eb4cc6ba12f8b8ff910d5e664d9f6e3"
+    },
+    {
+      "case": "GEOS TCBM2SD",
+      "scope": "desktop",
+      "backend": "pi1551",
+      "hooks": true,
+      "checkpoint": "c2f6",
+      "second_drive": false,
+      "image_sha256": "37fed305f06423a6a9a5bb2f4a296f36a15123031639e54616f63e0db5061847",
+      "boot_sha256": "86d6c438250dc2e0c233850e93454d96e27f4420db7ba3399f3da2b81be82947",
+      "application_sha256": "9cd972a3d61b74007cc84f0f2068a93220383c3422e2f1759fc680d72f4dfd44"
+    },
+    {
+      "case": "BOOT.T2SD",
+      "scope": "directory, matrix selection, TKSA $70 launch, BASIC RUN",
+      "backend": "pi1551",
+      "hooks": true,
+      "checkpoint": "2005",
+      "second_drive": false,
+      "image_sha256": "f661a4b494b191875d1fc1c06dbc1c7ac961100bd5069d80f8f95a40e6434bd3",
+      "boot_sha256": "9356d9ec81a445a430091f9fc1b4773ca0eb9b5ca4cbdb045692bc179cadf9da",
+      "application_sha256": "111c383d468a9a9654ff3ac6d5e0dbc1d86b4f008481698a3d090f173084ed06"
+    }
+  ],
+  "checks": {
+    "giana_four_way_ram_hash_equal": true,
+    "turbo_original_and_patched_ram_hash_equal": true,
+    "geos_fast_bam_sector_exact": true,
+    "boot_launch_marker_0710": "5a"
+  }
+}
