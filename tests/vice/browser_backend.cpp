@@ -51,8 +51,16 @@ static const unsigned pins[]={PIGPIO_DIO1,PIGPIO_DIO2,PIGPIO_DIO3,PIGPIO_DIO4,PI
 static void publish() {
     uint8_t data=0;
     for(unsigned i=0;i<8;++i)if(!(directions&(1u<<pins[i])) || (latch&(1u<<pins[i])))data|=1u<<i;
+    const bool dynamic=getenv("PI1551_TEST_DYNAMIC_DEVICE");
+    if(dynamic && (directions&PIGPIO_MASK_OUT_DEV)) {
+        unsigned next=(latch&PIGPIO_MASK_OUT_DEV)?0:1;
+        if(next!=unit)fprintf(stderr,"DEV -> %u ticks=%llu\n",8+next,(unsigned long long)ticks);
+        unit=next;
+        plus4tcbm_update_pa(255,unit^1);
+        plus4tcbm_update_pc(255,unit^1);
+    }
     plus4tcbm_update_pa(data,unit);
-    uint8_t control=4;
+    uint8_t control=dynamic?((latch&PIGPIO_MASK_OUT_DEV)?4:0):4;
     if(latch&PIGPIO_MASK_OUT_STATUS0)control|=1;
     if(latch&PIGPIO_MASK_OUT_STATUS1)control|=2;
     if(latch&PIGPIO_MASK_OUT_ACK)control|=8;

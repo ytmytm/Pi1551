@@ -24,6 +24,14 @@ static unsigned selected_index(void){
 static int selected(diskunit_context_t* d){return d->mynumber==selected_index()&&d->type==DRIVE_TYPE_1551;}
 void __wrap_drivecpu_execute(diskunit_context_t* d,CLOCK target){
     CLOCK cycles,t;
+    static diskunit_context_t* native_drive;
+    if(getenv("PI1551_TEST_DYNAMIC_DEVICE")) {
+        if(selected(d))native_drive=d;
+        else if(d->mynumber==(selected_index()^1)) {
+            if(!native_drive)return;
+            d=native_drive;
+        }
+    }
     if(!selected(d)){__real_drivecpu_execute(d,target);return;}
     if(d->cpu->int_status->global_pending_int&IK_RESET){
         p1551_backend_reset();d->cpu->int_status->global_pending_int&=~IK_RESET;

@@ -1,106 +1,40 @@
-# HAT
+# Remaining work
 
-- could also add 100R parallel resistors on all the lines to reduce noise
+- Qualify the browser/image backport and D64 TCBM2SD hooks on physical Raspberry Pi
+  GPIO: original and patched games, GEOS, BOOT.T2SD and Micro Illustrator;
+  file reads/writes and transfers with/without RAMBOard and Parobek.
+  Native VICE results do not qualify electrical timing.
+- Large cleanup: remove unused 1541/1581 code and debug HDMI output.
+- Consider a persistent `options.txt` / OLED setting for disk-image listing mode.
+  Runtime selection already exists: `XI0` lists images as files, `XI1` as DIR
+  (the default), `XI2` as both. `DisableSD2IECCommands` / OLED “SD2IEC Cmds.”
+  controls extended commands globally, not this individual setting.
+- Add directory-query filtering inside mounted images: `$:pattern` currently
+  returns their complete directory; FAT queries already filter entries.
+- Consider automatic image fliplists and completing encoder/long-press control
+  of actions currently assigned to buttons 4/5.
+- HAT noise investigation: assess the old 100R resistor proposal before making
+  hardware changes; the old note called these “parallel” resistors.
+- Wi-Fi / OTA / downloads: retained as a wishlist item, **not planned**.
+  Original reference: https://github.com/pottendo/pottendo-Pi1541.
 
-# Browser mode
+# Verification and implementation references
 
-+ (done) must support SD2IEC option to list disk images as DIR
-    - docs: https://c64os.com/post/sd2iecdocumentation
-    - this is enabled unconditionally, not an option
-    - there is an extended command to turn it on/off, but we need also option in options.txt
-    - then must ALSO support 'CD:<diskimage.d64>' command to start emulation
-        - fix incomplete, can't exit the emlation with `SW1`, immediately goes back
-    - ? is there anything in SD2IEC docs about automatically creating disk image fliplist (what button 5 does)
-        - could get right of buttons 4/5 and do everything with encoder + longpress (add)
-+ (done) add non-emulation disk-image mode like in Arduino tcbm2sd reference:
-    + only for d71/d81/d82/d80
-    - arduino does read only, but we can use the diskimage.c library for read/write
-        - write support for d64/71/81 was removed when porting to arduino, need to be brought back
-        - d82/d80 need this developed according to VICE disk image docs, until then fail with WRITE PROTECT ON
-+ (done) add missing DOS1551 traps
-    - CD.. or CD<-
-    - fastboot (skip some amount of cycles)
-    - spin up skip (skip delay when motor starts up)
-+ (done) *any* TPI access clears byte ready, not only reads but also writes
-+ (done) bitfire loader, it requires that 1551 porta bits on input are pulled high when other end is high-z - but RPi pullups are not sufficient
-  (it also requires that status bits can switch direction but that was already handled in tcbm2sd)
-  (external pullups to 3.3V on DIO1-8 required - just in case they should be on all lines: ST0/ST1/DAV/ACK)
-+ (done) 'VDC Challenge' (and some other gfx slideshows) use HYPALOAD7 fastloader, that relies on timing.
-   Root cause: phase of `Update(16)` vs 6502 halves + 2nd-half stretch for HYPALOAD7 poll window.
-   Fix: `Update(16)` after 1st half only; busy-loop delay after 2nd `Step()`; strict 1MHz SYSTIMER (see Emulate1551).
+- [Browser backport](PI1551-BROWSER-BACKPORT.md): D71/D80/D81/D82 SAVE,
+  sequential OPEN read/write, directory browsing, image edits, Micro Illustrator.
+- [D64 hooks](PI1551-D64-FAST-HOOKS.md) and
+  [Parobek tests](PI1551-PAROBEK-TESTS.md): U0/$70 and original/patched programs.
+- [Cycle benchmarks](PI1551-D64-BENCHMARK.md), including stock DOS without
+  RAMBOard or Parobek.
+- [DOS compatibility regression](PI1551-DOS-COMPATIBILITY.md): U0> address
+  changes in emulation and CR handling in commands / OPEN names.
+- SD2IEC commands are confirmed working by the user; the generic pending check
+  has been removed.
 
-# This branch (pi1551-refactor-attempt)
+# Hardware notes retained from completed work
 
-- pi1551.update much faster thanks to targeted published messages about status of the device (one way) and buttons (another way)
-- HDMI/OLED/buttons checked in UI core much less frequently
-- acceptable timing (1MHz with some jitter) and duty cycle (30%)
-- both bitfire demos (carrion 121) and hypaload (VDC challenge, carrion gfx, standalone hypaload) work; demo Plus4 XL works on Plus4, not on C16 with 6510 replacement
-
-# TODO:
-
-+ (done) disable 'disk always spinning' option for pi1551 update
-+ (done) OLED screen gets garbled in emulation mode when switching disk images
-+ (done) rotary encoder doesn't work so well in emulation mode, skips wrong direction a lot more than in browser mode (it's not perfect there either)
-+ (done) disable 1MHz output to reduce EM noise
-+ (done) disassemble 'Corruption' loader and test standalone, it's a software issue
-
-+ star file option doesn't seem to work, need output on HDMI to see what is going on
-+ with single disk image in flip list pressing rotary button doesn't exit the emulation - it goes immediately back
-+ .lst files supported
-+ rebrand to pi1551
-+ credit myself
-+ remove irrlevant options from options.txt
-+ restore multiple ROM option (it was ROM1/ROM2 etc.) on longpress
-+ SW4 in emulation mapped to exit emulation
-+ prepare full bootable sd card for download
-+ update readme and descriptions, original readme didn't have full information (it was on the website)
-+ test if kernel compiled on github works
-+ test if sdcard zipped on github is complete
-
-- remove dead code and 1541/1581 stuff
-- remove debug HDMI output
-- check if device change with U0> works
-- check if sd2iec commands listed in local documentation still work
-
-+ TCBM2SD fast protocol within full D64 emulation: U0 filename/track-sector,
-    fast block I/O and TKSA $70 file/directory handoffs.
-    + Original/patched Giana Sisters, Turbo Outrun, GEOS desktop and BOOT.T2SD
-      tested using production Pi1551 backend in VICE; see PI1551-D64-FAST-HOOKS.md.
-    + ROM LOAD still works after fast transfers; ROM signatures guard hooks.
-    - Physical Raspberry Pi GPIO timing remains to be qualified on hardware.
-+ D71/D80/D81/D82 browser SAVE and sequential OPEN read/write, transactional image edits.
-    + BAM and file payloads checked against VICE c1541; see PI1551-BROWSER-BACKPORT.md.
-
-
-# Tests
-
-- (done) test if h/w reset doesn't end emulation, should just reset drive
-- (done) test if `CD:<diskimage>` works now
-- (done) test if `DLOAD"*` works right after reset
-- (done) test if `StarFileName` works from any subfolder
-- (done) test if /RESET_3_3V needs a pullup to 3.3V - YES
-- (done) test if DLOAD after reset would work if `OPEN15,8,15,"I":CLOSE15` is issued or `?DS$`
-- (done) stick in parobek, test 1551 fastloader
-- (done) test if switching to drive 9 works
-- (done) save tested
-- (done) base and -clean versions tested
-- (done) remove DIO8 printing (appears in browser mode too)
-- (done) test with alternative DOS https://plus4world.powweb.com/software/Super_DOS_1551
-- (done) turn off debug option
-
-# Other
-
-- backport https://github.com/pottendo/pottendo-Pi1541
-    - can upload new kernel via wifi (!)
-    - with wifi enabled we can download stuff from plus4world (like Assembly64) - download+unzip to /tmp (RAM)
-    - do it while 1541/81 code is present
-    - runs much hotter than this legacy code
-+ correctly setup fastboot (reset starts at $e9b5, ends after 1012787 when PC reaches mainloop at eabd)
-+ trap/patch ROM to ignore motor spin up delay
-+ backport 32K ROM support + 8K RAM + backport RAMBOard][ DOS patches
-+ TAP format support (done) (how? IRQ on MOTOR, timed IRQ to pump data)
-    - runtime option `tapeMotorAlwaysOn` (default 1) replaces compile-time `TAPE_MOTOR_SUPPORT`; 1 = ignore MOTOR GPIO and keep motor active, 0 = poll MOTOR GPIO; SENSE stays asserted while a TAP is loaded and not at end, motor still gates playback
-
-# Build on MacOS
-
-make clean && make RASPPI=3 V=1 PREFIX="/Applications/ArmGNUToolchain/15.2.rel1/arm-none-eabi/bin/arm-none-eabi-" -j12
+- /RESET_3_3V needs a pull-up to 3.3V.
+- Bitfire needs external DIO1–8 pull-ups to 3.3V; Raspberry Pi internal pull-ups
+  were insufficient. Check ST0/ST1/DAV/ACK pull-ups as well.
+- HYPALOAD7 depends on the emulation loop's timing: `Update(16)` after the first
+  CPU half, delay after the second half, strict 1MHz SYSTIMER pacing.

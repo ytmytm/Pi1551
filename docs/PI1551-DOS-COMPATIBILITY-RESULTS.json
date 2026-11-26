@@ -1,0 +1,205 @@
+{
+  "hardware_timing": false,
+  "source_sha256": {
+    "src/Pi1551FastHooks.cpp": "c7ef31699fda4f494610a47e8c719311bcc9cf03d1df11fdda0c654bf905e726",
+    "src/commands_base.cpp": "7a7fb5c2efd9f1cfe906776e0b8eda2e92a79a17d3705ad192bedf82888a6bc6",
+    "src/tcbm_commands.cpp": "554ef5967f53757ac99a0faf03430985aae345b3f1f1f33110c4345f2cfb111f",
+    "src/tcbm2sd_protocol.cpp": "e99c7d85b3e4dd753e79c718641c9e893278b373d9bcf34468251ebb013c2696",
+    "src/tcbm2sd_protocol.h": "122df0cb0dd4be4663dde89d98fa23b81ee13d530c1ae870d035d27b6c3302f5",
+    "tests/vice/browser_backend.cpp": "2aac2c59f85b8d9b3a71399a67719d6841249fbf8910356497c1fb6e22e1b8c1",
+    "tests/vice/bridge.c": "5d65051e68bb6ba0cb25f8bf4c36d5a8a898de96ff4bdc220b10793a515d728a"
+  },
+  "vice_device_changes": [
+    {
+      "rom": "sdcard/dos1551.bin",
+      "rom_sha256": "187554776846349896cca6b1fd23e327606d11046d4ca56c895607d798f7d84f",
+      "checks": [
+        {
+          "command": "%9/%8",
+          "passed": true,
+          "rom_load_at_9_and_8": true,
+          "u0_at_9": true,
+          "tksa70_at_9": true,
+          "status": "00, OK,00,00"
+        },
+        {
+          "command": "U0>",
+          "passed": true,
+          "rom_load_at_9_and_8": true,
+          "u0_at_9": true,
+          "tksa70_at_9": true,
+          "status": "00, OK,00,00"
+        }
+      ]
+    },
+    {
+      "rom": "sdcard/dos1551-ram.bin",
+      "rom_sha256": "afdc855c331043a1a891572127bb7ef8941a08ea1ed03cb117d66565369b5a95",
+      "checks": [
+        {
+          "command": "%9/%8",
+          "passed": true,
+          "rom_load_at_9_and_8": true,
+          "u0_at_9": true,
+          "tksa70_at_9": true,
+          "status": "00, OK,00,00"
+        },
+        {
+          "command": "U0>",
+          "passed": true,
+          "rom_load_at_9_and_8": true,
+          "u0_at_9": true,
+          "tksa70_at_9": true,
+          "status": "00, OK,00,00"
+        }
+      ]
+    },
+    {
+      "rom": "sdcard/super_dos_1551.rom",
+      "rom_sha256": "c75c8a8aff6f3c954027a1baf1ace119c8e2b0ae0327b701911749c1af2d1152",
+      "checks": [
+        {
+          "command": "%9/%8",
+          "passed": true,
+          "rom_load_at_9_and_8": true,
+          "u0_at_9": true,
+          "tksa70_at_9": true,
+          "status": "00, OK,00,00"
+        },
+        {
+          "command": "U0>",
+          "passed": true,
+          "rom_load_at_9_and_8": true,
+          "u0_at_9": true,
+          "tksa70_at_9": true,
+          "status": "00, OK,00,00"
+        }
+      ]
+    },
+    {
+      "rom": "sdcard/super_dos_ram.bin",
+      "rom_sha256": "f6bca922f705e7ac063d7e88ddb6c5720c2646dc8e280734681f9f07c4f2f28f",
+      "checks": [
+        {
+          "command": "%9/%8",
+          "passed": true,
+          "rom_load_at_9_and_8": true,
+          "u0_at_9": true,
+          "tksa70_at_9": true,
+          "status": "00, OK,00,00"
+        },
+        {
+          "command": "U0>",
+          "passed": true,
+          "rom_load_at_9_and_8": true,
+          "u0_at_9": true,
+          "tksa70_at_9": true,
+          "status": "00, OK,00,00"
+        }
+      ]
+    }
+  ],
+  "vice_browser_text": [
+    {
+      "medium": "fat",
+      "ending": 0,
+      "passed": true
+    },
+    {
+      "medium": "fat",
+      "ending": 1,
+      "passed": true
+    },
+    {
+      "medium": "fat",
+      "ending": 2,
+      "passed": true
+    },
+    {
+      "medium": "d71",
+      "ending": 0,
+      "passed": true
+    },
+    {
+      "medium": "d71",
+      "ending": 1,
+      "passed": true
+    },
+    {
+      "medium": "d71",
+      "ending": 2,
+      "passed": true
+    },
+    {
+      "medium": "d80",
+      "ending": 0,
+      "passed": true
+    },
+    {
+      "medium": "d80",
+      "ending": 1,
+      "passed": true
+    },
+    {
+      "medium": "d80",
+      "ending": 2,
+      "passed": true
+    },
+    {
+      "medium": "d81",
+      "ending": 0,
+      "passed": true
+    },
+    {
+      "medium": "d81",
+      "ending": 1,
+      "passed": true
+    },
+    {
+      "medium": "d81",
+      "ending": 2,
+      "passed": true
+    },
+    {
+      "medium": "d82",
+      "ending": 0,
+      "passed": true
+    },
+    {
+      "medium": "d82",
+      "ending": 1,
+      "passed": true
+    },
+    {
+      "medium": "d82",
+      "ending": 2,
+      "passed": true
+    }
+  ],
+  "native_text_media": [
+    "fat",
+    "d64",
+    "d71",
+    "d80",
+    "d81",
+    "d82"
+  ],
+  "native_text_endings": [
+    "none",
+    "CR",
+    "CR+byte",
+    "repeated CR"
+  ],
+  "native_format_media": [
+    "d71",
+    "d80",
+    "d81",
+    "d82"
+  ],
+  "native_protocol_tests": 17,
+  "native_sd2iec_commands": "passed",
+  "native_rom_guard_tests": "passed, four ROMs",
+  "raspberry_pi_3_firmware_build": "passed",
+  "kernel_img_sha256": "815a5ce87ac58ec624834214c063ed96e02e9f2a322683ecb03d4f05796b9442",
+  "graph_updated": true
+}

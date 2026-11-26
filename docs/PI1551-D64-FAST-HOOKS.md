@@ -17,8 +17,9 @@ signature and transparency tests.
   including its acknowledgement. Private loaders can immediately lower DAV
   for fast data. Waiting for the UNLISTEN edge a second time misses it.
 - `$C230` mirrors ordinary file OPEN names for a subsequent fast TALK and
-  supplies the later U0 fallback. Unknown/malformed U0, device-change U0>,
-  M-W and M-E remain ROM operations. Filename OPEN is never parsed as a
+  supplies the later U0 fallback. A valid `U0>` is translated to the native
+  `%8`/`%9` command; the ROM changes DOS state and DEV itself. Unknown/malformed
+  U0, M-W and M-E remain ROM operations. Filename OPEN is never parsed as a
   command-channel U0 request.
 - At `$C0E4`, TALK secondaries `$70`–`$7f` complete the secondary handshake,
   perform the fast transfer, restore the skipped TAY and continue at `$C143`.
@@ -140,6 +141,9 @@ native full GCR emulation is much slower than stock VICE. A run without
 `--checkpoint` is a diagnostic capture and deliberately reports `passed:false`.
 `--key row,col` injects a physical matrix key after the first checkpoint;
 `--after-checkpoint` requires a further execution checkpoint.
+
+The [DOS compatibility regression](PI1551-DOS-COMPATIBILITY.md) additionally
+checks address changes and transfers at device 9.
 
 Each completed run saves its source/boot hashes, memory hash, checkpoint,
 monitor transcript, screenshot and native-vs-stock identity in its build

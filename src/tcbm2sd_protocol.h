@@ -10,6 +10,9 @@
 namespace Tcbm2sdProtocol
 {
 
+// DOS 1551 $C39D accepts CR at the last or penultimate text byte.
+size_t DosTextLength(const uint8_t* data, size_t length);
+
 enum FastRequestType
 {
 	FAST_REQUEST_NONE,

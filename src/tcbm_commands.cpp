@@ -643,10 +643,10 @@ void TCBM_Commands::FinaliseOpenState(u8 channel)
 {
     Channel& ch = channels[channel];
 
-    const bool binaryU0=channel==15 && ch.cursor>=2 && ch.buffer[0]=='U' && ch.buffer[1]=='0';
-    while (!binaryU0 && ch.cursor > 0 && ch.buffer[ch.cursor - 1] == 0x0D)
-    {
-        --ch.cursor;
+    // Command-channel payloads can be binary; ProcessCommand handles text only.
+    if(channel!=15) {
+        ch.cursor=Tcbm2sdProtocol::DosTextLength(ch.buffer,ch.cursor);
+        while(ch.cursor && ch.buffer[ch.cursor-1]==13)--ch.cursor;
     }
 
 	if (channel == 15 && HandleU0Command(ch))
@@ -2037,8 +2037,8 @@ void TCBM_Commands::MirrorEmulationOpenCommand(u8 channel, const u8* data, size_
 	Channel& ch = channels[channel];
 	AbortStaleTransferKeepFastRequest(channel);
 
-	while (length > 0 && data[length - 1] == 0x0D)
-		--length;
+	length=Tcbm2sdProtocol::DosTextLength(data,length);
+	while(length && data[length-1]==13)--length;
 
 	size_t copyLen = std::min(length, sizeof(ch.command) - 1);
 	std::memcpy(ch.command, data, copyLen);

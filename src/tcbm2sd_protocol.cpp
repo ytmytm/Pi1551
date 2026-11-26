@@ -6,6 +6,13 @@
 namespace Tcbm2sdProtocol
 {
 
+size_t DosTextLength(const uint8_t* data, size_t length)
+{
+	if(length && data[length-1]==13)return length-1;
+	if(length>=2 && data[length-2]==13)return length-2;
+	return length;
+}
+
 void FormatDosVersionStatus(char* output, size_t outputSize,
 	const char* driveName, unsigned versionMajor, unsigned versionMinor,
 	uint8_t track, uint8_t sector)

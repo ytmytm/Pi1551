@@ -26,6 +26,14 @@ bool mount(Pi1551& drive,TCBM_Commands& commands) {
     DiskImage* image=drive.drive.GetDiskImage();
     return image && cbm_image_mount_d64_sector_reader(commands.GetMountedDiskImagePath(),read_sector,image,write_sector);
 }
+void transfer(TCBM_Commands& commands,const u8* ram) {
+    // DOS can change DEV temporarily without changing the browser preference.
+    const u8 saved=commands.GetDeviceId();
+    if(ram[0x66]==8 || ram[0x66]==9)commands.SetDeviceId(ram[0x66]);
+    commands.RunBrowserModeTransferUntilIdle();
+    commands.SetDeviceId(saved);
+}
+
 }
 bool Pi1551FastHooks::Apply(Pi1551& drive,ROMs& roms,TCBM_Commands& commands,u8* ram) {
     const u16 pc=drive.m6502.GetPC();
@@ -62,7 +70,7 @@ bool Pi1551FastHooks::Apply(Pi1551& drive,ROMs& roms,TCBM_Commands& commands,u8*
         // $C071 flushed the pending last data byte via JSR $C0F6; that
         // subroutine already acknowledged this UNLISTEN and saw DAV=1.
         // Do not wait for that edge twice: the client may now have DAV=0.
-        commands.RunBrowserModeTransferUntilIdle();
+        transfer(commands,ram);
         // Match the skipped command prologue and its BAM-write control flag.
         ram[0x2f9]=0;ram[0x26c]=0;ram[0x78]=ram[0x28e];
         drive.m6502.SetPC(0xc27e);
@@ -76,11 +84,19 @@ bool Pi1551FastHooks::Apply(Pi1551& drive,ROMs& roms,TCBM_Commands& commands,u8*
             return false;
         }
         const auto request=Tcbm2sdProtocol::ParseU0(ram+0x200,length,true);
-        if(request.type==Tcbm2sdProtocol::FAST_REQUEST_NONE || request.type==Tcbm2sdProtocol::FAST_REQUEST_INVALID ||
-            request.type==Tcbm2sdProtocol::FAST_REQUEST_SET_DEVICE)return false;
+        if(request.type==Tcbm2sdProtocol::FAST_REQUEST_SET_DEVICE) {
+            const u8 deviceHandler[]={0xae,0x74,2,0xca};
+            if(roms.Read1551(0xf0c7)!='%' || roms.Read1551(0xf0d4)!=0xdd ||
+                roms.Read1551(0xf0e1)!=0xc1 ||
+                !signature(roms,0xc1dd,deviceHandler,sizeof(deviceHandler)))return false;
+            // Let the native %8/%9 handler update both DOS $66 and TPI DEV.
+            ram[0x200]='%';ram[0x201]='0'+request.device;ram[0xa4]=2;
+            return false;
+        }
+        if(request.type==Tcbm2sdProtocol::FAST_REQUEST_NONE || request.type==Tcbm2sdProtocol::FAST_REQUEST_INVALID)return false;
         if(!mount(drive,commands))return false;
         if(!commands.InterceptEmulationU0Command(ram+0x200,length))return false;
-        commands.RunBrowserModeTransferUntilIdle();
+        transfer(commands,ram);
         // Match the skipped command prologue and its BAM-write control flag.
         ram[0x2f9]=0;ram[0x26c]=0;ram[0x78]=ram[0x28e];
         drive.m6502.SetPC(0xc27e); // clear ready flag, consume command, then RTS
@@ -91,7 +107,7 @@ bool Pi1551FastHooks::Apply(Pi1551& drive,ROMs& roms,TCBM_Commands& commands,u8*
     ram[0x7c]=secondary&15;ram[0x97]=8;
     commands.CompleteEmulationSecondaryCommandAck();
     commands.HandleEmulationFastTalkHandoff(secondary&15);
-    commands.RunBrowserModeTransferUntilIdle();
+    transfer(commands,ram);
     drive.m6502.SetY(secondary); // skipped TAY at $C0E4
     drive.m6502.SetPC(0xc143); // finish bus-idle epilogue and balance JSR $C022
     return true;

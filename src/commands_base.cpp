@@ -1940,8 +1940,17 @@ void Commands_Base::ProcessCommand(void)
 
 	Channel& channel = channels[15];
 
-	if (channel.cursor > 0 && channel.buffer[channel.cursor - 1] == 0x0d)
-		channel.cursor--;
+    const unsigned verb=channel.cursor?toupper(channel.buffer[0]):0;
+    const unsigned sub=channel.cursor>=2?toupper(channel.buffer[1]):0;
+    const bool binary=(verb=='M' && sub=='-') || verb=='P' || (verb=='U' && sub=='0') ||
+        (verb=='T' && sub=='-') || (verb=='G' && sub=='-');
+    const bool extension=verb=='X' || (verb=='C' && sub=='P') ||
+        (sub=='D' && (verb=='C' || verb=='M' || verb=='R'));
+    if(!binary) {
+        if(!extension)channel.cursor=Tcbm2sdProtocol::DosTextLength(channel.buffer,channel.cursor);
+        while(channel.cursor && channel.buffer[channel.cursor-1]==13)--channel.cursor;
+        if(channel.cursor<sizeof(channel.buffer))channel.buffer[channel.cursor]=0;
+    }
 
 	if (channel.cursor == 0)
 	{
