@@ -69,8 +69,7 @@
   from games patched for TCBM2SD
   The reason is that D64 support is faulty and it can't be disabled in the BOOT.T2SD selectively
     - fastdir/fastload (secondary $70)/U0 commands work for browser and d71/81/80/82 images
-    - fastdir/fastload works in browser mode, also d71/81/80/82 images
-        - but fails on 220 block file on d81 image, works on 147 one from d82
+    + browser and D71/D80/D81/D82 fastdir/fastload regression: see PI1551-BROWSER-BACKPORT.md
     - fastdir works on d64/g64
     - trouble is with D64 and fast protocol
         - turbo outrun load fails somewhere in the middle of the load
@@ -82,9 +81,9 @@
 
 - tcbm2sd fastloader still not supported within D64 disk images
     - breaks D64 games patched for tcbm2sd
-- write support for D64/D71/D81 from original diskimage-0.95 (restore di_write, BAM updates).
-    - D80/D82 write per VICE disk image reference — read-only for now.
-    - werify read/write/allocate/bam against vice doc
++ D71/D80/D81/D82 browser SAVE and sequential OPEN read/write, transactional image edits.
+    + BAM and file payloads checked against VICE c1541; see PI1551-BROWSER-BACKPORT.md.
+    - D64/G64 emulation fastloader issues above remain a separate task.
 
 
 # Tests

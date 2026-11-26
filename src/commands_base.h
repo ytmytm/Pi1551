@@ -152,7 +152,11 @@ protected:
 		u32 writing : 1;
 		u32 fileSize;
 		bool imageFile = false;
+		u8 imageChannel = 16;
 
+		Channel() : cursor(0), bytesSent(0), open(0), writing(0), fileSize(0) {
+            memset(command,0,sizeof(command));
+        }
 		void Close();
 		bool Finish();
 		bool WriteFull() const { return cursor >= sizeof(buffer); }

@@ -73,3 +73,14 @@ http://www.nightfallcrew.com/21/08/2013/cbm-filebrowser-v1-6-by-nbla000/
 
 
 
+
+Browser image writer and filesystem oracle tests (GPL-3.0-or-later)
+Ported from pico-1551, source snapshot e5dadbf (2026-11-26).
+src/cbm_files.h / src/cbm_files.cpp: src/drive/cbm_files.*;
+ImageReader made independent of the Pico disk/GCR implementation.
+Transactional FatFs integration follows firmware/pico/host_files.cpp.
+tests/cbm_writer_file.cpp and tools/test_cbm_writer_vice.py follow the
+corresponding pico-1551 tests/firmware helper and tools script.
+tests/vice/bridge.c follows pico-1551's link-time VICE wrapper.
+Geometry and BAM layout follow Pi1551 and VICE vdrive-bam.
+Private ROMs, programs and picture fixtures are not distributed with the tests.

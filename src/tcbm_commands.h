@@ -20,6 +20,7 @@
 #define TCBM_COMMANDS_H
 
 #include "commands_base.h"
+#include <vector>
 #include "tcbm_bus.h"
 #include "tcbm2sd_protocol.h"
 
@@ -182,8 +183,7 @@ protected:
 	bool captureOutput;
 	u8  captureChannel;
 	u32 captureLength;
-	static constexpr size_t CAPTURE_BUFFER_SIZE = 0x1000;
-	u8  captureBuffer[CAPTURE_BUFFER_SIZE];
+	std::vector<u8> directoryStreams[16];
 
 	struct FastHandshakeContext
 	{

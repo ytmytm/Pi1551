@@ -249,7 +249,7 @@ void TCBM_Commands::ResetStateMachine()
     captureOutput    = false;
     captureChannel   = 0;
     captureLength    = 0;
-    std::memset(captureBuffer, 0, sizeof(captureBuffer));
+    for (unsigned i=0;i<16;++i) directoryStreams[i].clear();
     debugWriteStep   = 0;
     debugWriteBuffer[0] = '\0';
     lastTimeoutMessage[0] = '\0';
@@ -552,7 +552,7 @@ void TCBM_Commands::HandleListenSecondary(u8 secondaryByte)
             if (channel == 15 && tcbmState == TCBM_STATE_OPEN && channels[15].cursor > 0)
                 FinaliseOpenState(15);
             else
-                CloseFile(channel);
+                { CloseFile(channel); directoryStreams[channel].clear(); }
             tcbmState = TCBM_STATE_IDLE;
             deviceRole = DEVICE_ROLE_PASSIVE;
             break;
@@ -564,7 +564,8 @@ void TCBM_Commands::HandleListenSecondary(u8 secondaryByte)
             }
             else if (channel == 1)
             {
-                std::memcpy(channels[1].command, channels[0].command, sizeof(channels[1].command));
+                if (!channels[1].command[0])
+                    std::memcpy(channels[1].command, channels[0].command, sizeof(channels[1].command));
 				PrepareSaveChannel(1);
             }
             else if (channel == 0)
@@ -574,7 +575,7 @@ void TCBM_Commands::HandleListenSecondary(u8 secondaryByte)
             }
             else
             {
-				PrepareLoadChannel(channel, false);
+				PrepareSaveChannel(channel);
             }
             break;
 
@@ -626,6 +627,7 @@ void TCBM_Commands::HandleTalkSecondary(u8 secondaryByte)
 
 void TCBM_Commands::EnterOpenState(u8 channel)
 {
+    directoryStreams[channel].clear();
     Channel& ch = channels[channel];
     ch.Close();
     ch.cursor = 0;
@@ -641,7 +643,8 @@ void TCBM_Commands::FinaliseOpenState(u8 channel)
 {
     Channel& ch = channels[channel];
 
-    while (ch.cursor > 0 && ch.buffer[ch.cursor - 1] == 0x0D)
+    const bool binaryU0=channel==15 && ch.cursor>=2 && ch.buffer[0]=='U' && ch.buffer[1]=='0';
+    while (!binaryU0 && ch.cursor > 0 && ch.buffer[ch.cursor - 1] == 0x0D)
     {
         --ch.cursor;
     }
@@ -675,6 +678,9 @@ void TCBM_Commands::FinaliseOpenState(u8 channel)
     ch.cursor = 0;
     ch.bytesSent = 0;
     PushDebugLine("OPEN text: %s", reinterpret_cast<const char*>(ch.command));
+    if (channel!=15 && channel!=0 && ch.command[0]!='$') {
+        secondaryAddress=channel; OpenFile();
+    }
 }
 
 bool TCBM_Commands::PrepareLoadChannel(u8 channel, bool fastMode)
@@ -761,6 +767,8 @@ bool TCBM_Commands::PrepareLoadChannel(u8 channel, bool fastMode)
 			fastRequest.type = FAST_REQ_NONE;
 
 			ch.open = true;
+            ch.imageFile = true;
+            ch.imageChannel = channel;
 			ch.cursor = 0;
 			ch.bytesSent = 0;
 			ch.fileSize = fileSize;
@@ -794,9 +802,7 @@ bool TCBM_Commands::PrepareLoadChannel(u8 channel, bool fastMode)
 		}
 	}
 
-	if (ch.open)
-		ch.Close();
-	OpenFile();
+	if (!ch.open) OpenFile();
 
 	if (!ch.open)
 	{
@@ -834,7 +840,7 @@ bool TCBM_Commands::PrepareLoadChannel(u8 channel, bool fastMode)
 		else
 		{
 			ch.fileSize = static_cast<u32>(f_size(&ch.file));
-			f_lseek(&ch.file, 0);
+			// Preserve the position across TALK/UNTALK for INPUT# and GET#.
 		}
 	}
 	if (fastMode)
@@ -861,14 +867,10 @@ bool TCBM_Commands::PrepareSaveChannel(u8 channel)
     secondaryAddress = channel;
     Channel& ch = channels[channel];
 
-    ch.cursor = 0;
     ch.bytesSent = 0;
-    ch.writing = 1;
-
-    OpenFile();
+    if (!ch.open) OpenFile();
     if (!ch.open)
     {
-		Error(ERROR_25_WRITE_ERROR);
 		ch.cursor = 0;
 		ch.bytesSent = 0;
 		ch.fileSize = 0;
@@ -891,41 +893,20 @@ void TCBM_Commands::PrepareDirectoryResponse(u8 channel, bool fastMode)
     Channel& ch = channels[channel];
 	if (fastMode && (cbm_image_is_mounted() || mountedImagePath[0] != '\0'))
 		EnsureCbmImageModeFromMounted();
-    ch.cursor = 0;
-    ch.bytesSent = 0;
-    captureOutput = true;
-    captureChannel = channel;
-    captureLength = 0;
-
-    Commands_Base::LoadDirectory(ch.command);
-
-    captureOutput = false;
-
-    size_t copyLength = std::min<size_t>(captureLength, sizeof(ch.buffer));
-    if (captureLength > sizeof(ch.buffer))
-    {
-        PushDebugLine("DIR truncated (%u>%zu)", captureLength, sizeof(ch.buffer));
+    if(directoryStreams[channel].empty()) {
+        ch.cursor=0;ch.bytesSent=0;
+        captureOutput=true;captureChannel=channel;
+        Channel saved=channels[0];
+        Commands_Base::LoadDirectory(ch.command);
+        if(channel!=0)channels[0]=saved;
+        captureOutput=false;
+        ch.cursor=directoryStreams[channel].size();
+        ch.bytesSent=0;
+        ch.fileSize=ch.cursor;ch.filInfo.fsize=ch.cursor;
     }
-
-    std::memcpy(ch.buffer, captureBuffer, copyLength);
-    ch.cursor = static_cast<u32>(copyLength);
-    ch.bytesSent = 0;
-    ch.fileSize = ch.cursor;
-    ch.filInfo.fsize = ch.cursor;
     directoryActive = true;
     statusActive = false;
 
-    if (copyLength > 0)
-    {
-        size_t preview = std::min<size_t>(copyLength, static_cast<size_t>(32));
-        char previewBuf[128] = { 0 };
-        size_t offset = 0;
-        for (size_t i = 0; i < preview && offset + 4 < sizeof(previewBuf); ++i)
-        {
-            offset += std::snprintf(previewBuf + offset, sizeof(previewBuf) - offset, "%02X ", ch.buffer[i]);
-        }
-        PushDebugLine("DIR hdr: %s", previewBuf);
-    }
 	if (fastMode)
 	{
 		fastCtx.initialised = false;
@@ -1083,6 +1064,7 @@ void TCBM_Commands::PrepareFastLoadError(u8 channel)
 
 void TCBM_Commands::ReleaseTransferChannel(u8 channel)
 {
+    directoryStreams[channel].clear();
 	Channel& ch = channels[channel];
 	if (IsCbmImageModeActive())
 		CloseCbmImageChannel(channel);
@@ -1290,7 +1272,7 @@ void TCBM_Commands::ServiceSaveState()
 		if (!ch.open)
 		{
 			u8 discard;
-			if (!ReadTCBMDataByteBlocking(discard, TCBM_STATUS_RECV))
+			if (!ReadTCBMDataByteBlocking(discard, TCBM_STATUS_SEND))
 			{
 				AbortBlockingTransfer("SAVE rejected");
 				return;
@@ -1302,7 +1284,7 @@ void TCBM_Commands::ServiceSaveState()
 		}
 
         u8 byte;
-        if (!ReadTCBMDataByteBlocking(byte))
+        if (!ReadTCBMDataByteBlocking(byte, TCBM_STATUS_RECV))
         {
             AbortBlockingTransfer("SAVE data");
             return;
@@ -1314,7 +1296,9 @@ void TCBM_Commands::ServiceSaveState()
         if (ch.WriteFull())
         {
             u32 written = 0;
-            f_write(&ch.file, ch.buffer, sizeof(ch.buffer), &written);
+            if (ch.imageFile) {
+                if (!cbm_image_write_channel(secondaryAddress,ch.buffer,ch.cursor)) Error(cbm_image_error());
+            } else if (f_write(&ch.file,ch.buffer,ch.cursor,&written)!=FR_OK || written!=ch.cursor) Error(ERROR_25_WRITE_ERROR);
             ch.cursor = 0;
         }
     }
@@ -1332,10 +1316,12 @@ void TCBM_Commands::ServiceSaveState()
             if (ch.cursor > 0)
             {
                 u32 written = 0;
-                f_write(&ch.file, ch.buffer, ch.cursor, &written);
+                if (ch.imageFile) {
+                    if (!cbm_image_write_channel(secondaryAddress,ch.buffer,ch.cursor)) Error(cbm_image_error());
+                } else if (f_write(&ch.file,ch.buffer,ch.cursor,&written)!=FR_OK || written!=ch.cursor) Error(ERROR_25_WRITE_ERROR);
                 ch.cursor = 0;
             }
-            ch.Close();
+            if (secondaryAddress==1) CloseFile(secondaryAddress);
             tcbmState = TCBM_STATE_IDLE;
             deviceRole = DEVICE_ROLE_PASSIVE;
         }
@@ -1358,7 +1344,7 @@ void TCBM_Commands::ServiceDirectoryState()
         if (ch.bytesSent < ch.cursor)
         {
             bool eoi = (ch.bytesSent == ch.cursor - 1);
-            WriteSerialPortByte(ch.buffer[ch.bytesSent++], eoi);
+            WriteSerialPortByte(directoryActive ? directoryStreams[secondaryAddress][ch.bytesSent++] : ch.buffer[ch.bytesSent++], eoi);
             if (eoi)
             {
                 ReleaseTransferChannel(secondaryAddress);
@@ -1392,7 +1378,7 @@ bool TCBM_Commands::HandleTransferBusCommand(u8 command)
         if (!ReadTCBMDataByteBlocking(discard))
             return true;
 
-        ReleaseTransferChannel(secondaryAddress);
+        directoryActive=false; statusActive=false;
         tcbmState = TCBM_STATE_IDLE;
         deviceRole = DEVICE_ROLE_PASSIVE;
         PushDebugLine("Transfer aborted on stray SECOND $%02X", discard);
@@ -1408,7 +1394,7 @@ bool TCBM_Commands::HandleTransferBusCommand(u8 command)
 
     if (data == CMD_UNTALK || data == CMD_UNLISTEN)
     {
-        ReleaseTransferChannel(secondaryAddress);
+        directoryActive=false; statusActive=false;
         tcbmState = TCBM_STATE_IDLE;
         deviceRole = DEVICE_ROLE_PASSIVE;
         return true;
@@ -1416,7 +1402,7 @@ bool TCBM_Commands::HandleTransferBusCommand(u8 command)
 
     if (data == CMD_LISTEN || data == CMD_TALK)
     {
-        ReleaseTransferChannel(secondaryAddress);
+        directoryActive=false; statusActive=false;
         deviceRole = (data == CMD_LISTEN) ? DEVICE_ROLE_LISTEN : DEVICE_ROLE_TALK;
 
         u8 nextCommand;
@@ -1575,7 +1561,7 @@ bool TCBM_Commands::LoadFastDirectoryByte(u8& data, bool& eoi)
 
 	if (ch.bytesSent < ch.cursor)
 	{
-		data = ch.buffer[ch.bytesSent++];
+		data = directoryActive ? directoryStreams[secondaryAddress][ch.bytesSent++] : ch.buffer[ch.bytesSent++];
 		eoi = (ch.bytesSent >= ch.cursor);
 		fastCtx.status = eoi ? TCBM_STATUS_EOI : TCBM_STATUS_OK;
 		return true;
@@ -1979,8 +1965,7 @@ bool TCBM_Commands::WriteSerialPortByteWithStatus(u8 data, u8 status)
 {
     if (captureOutput)
     {
-        if (captureLength < sizeof(captureBuffer))
-            captureBuffer[captureLength++] = data;
+        directoryStreams[captureChannel].push_back(data);
         return false;
     }
 

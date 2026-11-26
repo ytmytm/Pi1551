@@ -101,7 +101,12 @@ void Commands_Base::Error(u8 errorCode, u8 track, u8 sector)
 		case ERROR_00_OK:
 			msg = " OK";
 		break;
-		case ERROR_25_WRITE_ERROR:
+		case 1: msg="FILES SCRATCHED"; break;
+        case 26: msg="WRITE PROTECT ON"; break;
+        case 64: msg="FILE TYPE MISMATCH"; break;
+        case 71: msg="DIRECTORY ERROR"; break;
+        case 72: msg="DISK FULL"; break;
+        case ERROR_25_WRITE_ERROR:
 			msg = "WRITE ERROR";
 		break;
 		case ERROR_73_DOSVERSION:
@@ -144,6 +149,7 @@ static inline bool IsDirectory(FILINFO& filInfo)
 
 void Commands_Base::Channel::Close()
 {
+	if (imageFile) { Finish(); cbm_image_close_channel(imageChannel); }
 	if (open && !imageFile)
 	{
 		if (writing)
@@ -195,7 +201,13 @@ void Commands_Base::ClearPendingImageSelection()
 bool Commands_Base::Channel::Finish()
 {
 	if (!open) return true;
-	if (imageFile) { open = false; imageFile = false; cursor = 0; return true; }
+	if (imageFile) {
+        if (writing && cursor && !cbm_image_write_channel(imageChannel,buffer,cursor)) return false;
+        cursor=0;
+        if (!cbm_image_finish_channel(imageChannel)) return false;
+        cbm_image_close_channel(imageChannel);
+        open=false; imageFile=false; return true;
+    }
 	if (writing && cursor) {
 		UINT written = 0;
 		FRESULT result = f_write(&file, buffer, cursor, &written);
@@ -211,7 +223,6 @@ bool Commands_Base::Channel::Finish()
 bool Commands_Base::FinishFiles()
 {
 	for (unsigned i = 0; i < 15; ++i) {
-		if (channels[i].imageFile) cbm_image_close_channel(i);
 		if (!channels[i].Finish()) return false;
 	}
 	return true;
@@ -235,8 +246,6 @@ void Commands_Base::CloseAllChannels()
 {
 	for (int i = 0; i < 15; ++i)
 	{
-		if (cbm_image_is_mounted())
-			cbm_image_close_channel(static_cast<u8>(i));
 		channels[i].Close();
 	}
 }
@@ -325,6 +334,7 @@ bool Commands_Base::MountDiskImageFromCd(const char* path, const FILINFO& filInf
 
 void Commands_Base::DeactivateCbmImageMode()
 {
+    CloseAllChannels();
 	cbm_image_unmount();
 }
 
@@ -1330,6 +1340,7 @@ void Commands_Base::SaveFile()
 void Commands_Base::CloseFile(u8 secondary)
 {
 	Channel& channel = channels[secondary];
+	if (!channel.Finish()) { Error(ERROR_25_WRITE_ERROR); return; }
 	channel.Close();
 }
 
@@ -1943,6 +1954,18 @@ void Commands_Base::ProcessCommand(void)
 			FolderCommand();
 			return;
 		}
+
+        if(cbm_image_is_mounted() && (toupper(channel.buffer[0])=='S' ||
+            (toupper(channel.buffer[0])=='R' && channel.buffer[1]!='D') ||
+            toupper(channel.buffer[0])=='V' || toupper(channel.buffer[0])=='N')) {
+            char command[256];
+            unsigned n=std::min<unsigned>(channel.cursor,sizeof(command)-1);
+            memcpy(command,channel.buffer,n);command[n]=0;
+            unsigned deleted=0;
+            if(!cbm_image_edit_command(command,deleted))Error(cbm_image_error());
+            else if(toupper(channel.buffer[0])=='S')Error(1,deleted,0);
+            return;
+        }
 
 		switch (toupper(channel.buffer[0]))
 		{
@@ -2609,20 +2632,41 @@ void Commands_Base::OpenCbmImageFile(u8 secondary)
 		in++;
 	else
 		in = (char*)ch.command;
-	ParseName(in, filename, true, true);
+    // CBM OPEN supports a file type and access mode after the name.
+    // Secondary 1 defaults to PRG,W; other secondaries default to PRG,R.
+    const char* rest=ParseName(in, filename, true, true);
+    bool writing=secondary==1;
+    CbmFileType type=secondary<2?CBM_T_PRG:CBM_T_DEL;
+    if(rest && *rest==',') {
+        char option[256];
+        rest=ParseName(rest+1,option,true,true);
+        if(toupper(static_cast<unsigned char>(option[0]))=='S')type=CBM_T_SEQ;
+        else if(toupper(static_cast<unsigned char>(option[0]))=='U')type=CBM_T_USR;
+        else if(toupper(static_cast<unsigned char>(option[0]))=='W')writing=true;
+        else if(toupper(static_cast<unsigned char>(option[0]))=='R')writing=false;
+        else if(toupper(static_cast<unsigned char>(option[0]))!='P') {Error(64);return;}
+        if(rest && *rest==',') {
+            ParseName(rest+1,option,true,true);
+            if(toupper(static_cast<unsigned char>(option[0]))=='W')writing=true;
+            else if(toupper(static_cast<unsigned char>(option[0]))=='R')writing=false;
+            else {Error(ERROR_31_SYNTAX_ERROR);return;}
+        }
+    }
+    if(writing && type==CBM_T_DEL)type=CBM_T_PRG;
+    u32 fileSize=0;
+    bool ok=writing?cbm_image_open_write(secondary,filename,type):
+        cbm_image_open_file(secondary,filename,fileSize,type);
+    if(!ok) {
+        strncpy(lastOpenPath,filename,sizeof(lastOpenPath)-1);
+        lastOpenPath[sizeof(lastOpenPath)-1]=0;
+        Error(static_cast<u8>(writing?cbm_image_error():62));
+        return;
+    }
+    ch.open=true;
+    ch.imageFile=true;
+    ch.imageChannel=secondary;
+    ch.writing=writing;
 
-	u32 fileSize = 0;
-	if (!cbm_image_open_file(secondary, filename, fileSize))
-	{
-		strncpy(lastOpenPath, filename, sizeof(lastOpenPath) - 1);
-		lastOpenPath[sizeof(lastOpenPath) - 1] = '\0';
-		Error(ERROR_62_FILE_NOT_FOUND);
-		return;
-	}
-
-	ch.open = true;
-	ch.imageFile = true;
-	ch.writing = false;
 	ch.cursor = 0;
 	ch.bytesSent = 0;
 	ch.fileSize = fileSize;

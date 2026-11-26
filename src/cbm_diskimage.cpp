@@ -1,12 +1,14 @@
-// CBM DOS filesystem layer — FatFS port of tcbm2sd diskimage (read-only)
+// CBM DOS filesystem layer: FatFS reader and transactional pico-1551 writer.
 
 #include "cbm_diskimage.h"
+#include "cbm_files.h"
 
 #include "Petscii.h"
 
 #include <cstring>
 #include <strings.h>
 #include <cctype>
+#include <cstdio>
 
 static CbmFsImage s_di;
 static CbmImageFile s_imgfile;
@@ -17,6 +19,7 @@ static struct CbmImageSession {
 	FIL* fil;
 	CbmFsImage fs;
 	CbmImageFile channelFile[16];
+	u8 channelBuffer[16][254];
 	bool channelOpen[16];
 	u32 channelFileSize[16];
 	char path[256];
@@ -276,7 +279,7 @@ static int blocks_free(CbmFsImage* di)
 	int blocks = 0;
 	for (int track = 1; track <= cbm_di_tracks(di->type); ++track)
 	{
-		if (track != di->dir.track)
+		if (track != di->dir.track && !(di->type == CBM_IMG_D71 && track == 53))
 			blocks += cbm_di_track_blocks_free(di, track);
 	}
 	return blocks;
@@ -392,8 +395,131 @@ bool CbmImagePathQuasiMountOnly(const char* path)
 	}
 }
 
+// Transactional image writer ported from pico-1551 HostFiles. Never replace
+// the source image until CLOSE has flushed a complete, closed CBM file.
+namespace {
+struct FatImageWriter : p1551::ImageWriter {
+    FIL file;
+    bool read(size_t offset, void* data, size_t bytes) override {
+        UINT got=0;
+        return f_lseek(&file,offset)==FR_OK && f_read(&file,data,bytes,&got)==FR_OK && got==bytes;
+    }
+    bool write(size_t offset, const void* data, size_t bytes) override {
+        UINT put=0;
+        return f_lseek(&file,offset)==FR_OK && f_write(&file,data,bytes,&put)==FR_OK && put==bytes;
+    }
+} output;
+p1551::CbmWriter writer;
+unsigned writerChannel=16;
+bool writerFailed=false;
+int imageError=0;
+char tempPath[272], backupPath[272];
+int writer_error() {
+    switch(writer.error()) {
+    case p1551::CbmWriter::Exists:return 63;
+    case p1551::CbmWriter::Missing:return 62;
+    case p1551::CbmWriter::DiskFull:return 72;
+    case p1551::CbmWriter::Unsupported:return 64;
+    default:return 25;
+    }
+}
+}
+int cbm_image_error() { return imageError; }
+static bool begin_image_edit() {
+    imageError=0;
+    if(!s_mount.active || !s_mount.filOpen) {imageError=74;return false;}
+    if(s_writeProtected) {imageError=26;return false;}
+    if(writerChannel<16) {imageError=70;return false;}
+    FILINFO info;
+    if(f_stat(s_mount.path,&info)!=FR_OK) {imageError=74;return false;}
+    if(info.fattrib&AM_RDO) {imageError=26;return false;}
+    snprintf(tempPath,sizeof(tempPath),"%s.p1551.tmp",s_mount.path);
+    snprintf(backupPath,sizeof(backupPath),"%s.p1551.bak",s_mount.path);
+    if(f_stat(tempPath,&info)!=FR_NO_FILE || f_stat(backupPath,&info)!=FR_NO_FILE) {imageError=25;return false;}
+    if(f_open(&output.file,tempPath,FA_CREATE_NEW|FA_READ|FA_WRITE)!=FR_OK) {imageError=25;return false;}
+    bool ok=f_lseek(s_mount.fil,0)==FR_OK;
+    u8 buffer[1024]; UINT got=0,put=0;
+    while(ok) {
+        if(f_read(s_mount.fil,buffer,sizeof(buffer),&got)!=FR_OK) {ok=false;break;}
+        if(!got)break;
+        ok=f_write(&output.file,buffer,got,&put)==FR_OK && put==got;
+    }
+    if(!ok) {imageError=25;f_close(&output.file);f_unlink(tempPath);return false;}
+    return true;
+}
+bool cbm_image_open_write(u8 channel,const char* name,u8 type) {
+    if(channel>=15) {imageError=70;return false;}
+    if(!name || !name[0] || strlen(name)>16 || strpbrk(name,"*?/")) {imageError=30;return false;}
+    if(!begin_image_edit())return false;
+    u8 rawname[16];
+    unsigned length=cbm_di_rawname_from_name(rawname,name);
+    if(!writer.open(output,f_size(&output.file),rawname,length,type)) {
+        imageError=writer_error();f_close(&output.file);f_unlink(tempPath);return false;
+    }
+    writerChannel=channel;writerFailed=false;
+    return true;
+}
+
+bool cbm_image_write_channel(u8 channel,const u8* data,unsigned length) {
+    if(channel!=writerChannel || writerFailed)return false;
+    if(!writer.append(data,length)) {writerFailed=true;imageError=writer_error();return false;}
+    return true;
+}
+static bool publish_image_edit(bool ok) {
+    if(f_close(&output.file)!=FR_OK)ok=false;
+    writerChannel=16;writer=p1551::CbmWriter{};
+    if(!ok) {f_unlink(tempPath);if(!imageError)imageError=25;return false;}
+    if(f_close(s_mount.fil)!=FR_OK) {imageError=25;return false;}
+    s_mount.filOpen=false;
+    if(f_rename(s_mount.path,backupPath)!=FR_OK) {f_unlink(tempPath);ok=false;}
+    else if(f_rename(tempPath,s_mount.path)!=FR_OK) {
+        if(f_rename(backupPath,s_mount.path)==FR_OK)f_unlink(tempPath);
+        ok=false;
+    } else f_unlink(backupPath);
+    if(f_open(s_mount.fil,s_mount.path,FA_READ)==FR_OK)s_mount.filOpen=true;
+    else ok=false;
+    if(!ok) {imageError=25;return false;}
+    s_mount.fs.blocksfree=blocks_free(&s_mount.fs);
+    return true;
+}
+
+bool cbm_image_finish_channel(u8 channel) {
+    if(channel>=16 || channel!=writerChannel)return true;
+    bool ok=!writerFailed && writer.close();
+    if(!ok && !imageError)imageError=writer_error();
+    return publish_image_edit(ok);
+}
+
+bool cbm_image_edit_command(const char* command,unsigned& deleted) {
+    deleted=0;
+    if(!begin_image_edit())return false;
+    bool ok=writer.edit(output,f_size(&output.file));
+    const char* arg=strchr(command,':');arg=arg?arg+1:"";
+    if(ok) switch(toupper(static_cast<unsigned char>(command[0]))) {
+    case 'S':ok=writer.scratch(arg,deleted);break;
+    case 'R': {
+        char target[256];strncpy(target,arg,sizeof(target)-1);target[255]=0;
+        char* source=strchr(target,'=');
+        if(!source)ok=false;
+        else {*source++=0;ok=writer.rename_file(source,target);}
+        break;
+    }
+    case 'V':ok=writer.validate();break;
+    case 'N': {
+        char name[256];strncpy(name,arg,sizeof(name)-1);name[255]=0;
+        char* id=strchr(name,',');uint8_t rawid[2];
+        if(id) { *id++=0;rawid[0]=id[0];rawid[1]=id[0]&&id[1]?id[1]:' '; }
+        ok=writer.format_disk(name,id?rawid:nullptr);break;
+    }
+    default:ok=false;break;
+    }
+    if(!ok)imageError=writer_error();
+    return publish_image_edit(ok);
+}
+
 void cbm_image_close_channel(u8 channel)
 {
+	cbm_image_finish_channel(channel);
 	if (channel >= 16 || !s_mount.channelOpen[channel])
 		return;
 	cbm_di_close(&s_mount.channelFile[channel]);
@@ -507,7 +633,7 @@ void cbm_image_set_dir_entry_serial(u8 value)
 	s_mount.dirEntrySerial = value;
 }
 
-bool cbm_image_open_file(u8 channel, const char* filename, u32& fileSizeOut)
+bool cbm_image_open_file(u8 channel, const char* filename, u32& fileSizeOut, CbmFileType type)
 {
 	if (channel >= 16 || !s_mount.active)
 		return false;
@@ -515,7 +641,7 @@ bool cbm_image_open_file(u8 channel, const char* filename, u32& fileSizeOut)
 	cbm_image_close_channel(channel);
 
 	CbmImageFile opened = {};
-	CbmImageFile* img = cbm_di_open(&s_mount.fs, filename, CBM_T_PRG);
+	CbmImageFile* img = cbm_di_open(&s_mount.fs, filename, type);
 	if (!img)
 	{
 		fileSizeOut = 0;
@@ -524,6 +650,8 @@ bool cbm_image_open_file(u8 channel, const char* filename, u32& fileSizeOut)
 
 	opened = *img;
 	s_mount.channelFile[channel] = opened;
+	memcpy(s_mount.channelBuffer[channel], opened.buffer, 254);
+	s_mount.channelFile[channel].buffer = s_mount.channelBuffer[channel];
 	s_mount.channelOpen[channel] = true;
 	// Byte length is unknown until EOF (dir entry size is block count, not bytes).
 	(void)opened;
@@ -549,6 +677,8 @@ bool cbm_image_open_ts(u8 channel, u8 track, u8 sector, u32& fileSizeOut)
 
 	opened = *img;
 	s_mount.channelFile[channel] = opened;
+	memcpy(s_mount.channelBuffer[channel], opened.buffer, 254);
+	s_mount.channelFile[channel].buffer = s_mount.channelBuffer[channel];
 	s_mount.channelOpen[channel] = true;
 	fileSizeOut = 0xFFFFFFFF;
 	s_mount.channelFileSize[channel] = fileSizeOut;
@@ -715,7 +845,8 @@ static CbmRawDirEntry* find_file_entry(CbmFsImage* di, u8* rawpattern, CbmFileTy
 		for (int offset = 0; offset < 256; offset += 32)
 		{
 			CbmRawDirEntry* rde = reinterpret_cast<CbmRawDirEntry*>(buffer + offset);
-			if ((rde->type & ~0x40) == (type | 0x80))
+			if ((type == CBM_T_DEL && (rde->type & 0x80) && (rde->type & 7)>0 && (rde->type & 7)<4)
+                || (rde->type & ~0x40) == (type | 0x80))
 			{
 				if (match_pattern(rawpattern, rde->rawname))
 					return rde;
@@ -834,7 +965,7 @@ int cbm_di_read(CbmImageFile* imgfile, u8* buffer, int len)
 
 			imgfile->ts = imgfile->nextts;
 			u8* p = get_ts_addr(imgfile->diskimage, imgfile->ts);
-			imgfile->buffer = p + 2;
+			memmove(imgfile->buffer, p + 2, 254);
 			imgfile->nextts.track = p[0];
 			imgfile->nextts.sector = p[1];
 			if (imgfile->nextts.track == 0)

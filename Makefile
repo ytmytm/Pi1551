@@ -4,7 +4,7 @@ OBJS_BASE	= armc-start.o armc-cstartup.o armc-cstubs.o armc-cppstubs.o \
 	exception.o main.o rpi-aux.o rpi-i2c.o rpi-mailbox-interface.o rpi-mailbox.o \
 	rpi-gpio.o rpi-interrupts.o dmRotary.o cache.o ff.o interrupt.o Keyboard.o performance.o \
 	DiskImage.o m6502.o Pi1551.o Drive1551.o \
-	commands_base.o tcbm_bus.o tcbm_commands.o tcbm2sd_protocol.o cbm_diskimage.o m6523.o InputMappings.o \
+	commands_base.o tcbm_bus.o tcbm_commands.o tcbm2sd_protocol.o cbm_diskimage.o cbm_files.o m6523.o InputMappings.o \
 	gcr.o prot.o lz.o emmc.o diskio.o options.o Screen.o SSD1306.o ScreenLCD.o \
 	Timer.o FileBrowser.o DiskCaddy.o ROMs.o xga_font_data.o SpinLock.o tape_player.o \
 	OledMenu.o OledSettings.o Pi1551Oled.o RtcI2c.o
@@ -80,3 +80,8 @@ clean:
 	$(MAKE) -C uspi clean
 
 include Makefile.rules
+
+# VICE c1541 is supplied explicitly; see docs/PI1551-BROWSER-BACKPORT.md.
+.PHONY: test-cbm-image-io
+test-cbm-image-io:
+	python3 tests/test_cbm_image_io.py --c1541 "$(C1541)"

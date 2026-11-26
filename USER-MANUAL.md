@@ -193,9 +193,26 @@ mountable media in the OLED browser.
 D64 images can be mounted for 1551 emulation. This is the compatibility mode
 for software that expects real drive timing or drive-side code execution.
 
-D71, D81, D80, and D82 images are supported as read-only file containers. You
-can browse directories and load files from inside them, but Pi1551 does not
-emulate those drive mechanisms as 1551 hardware.
+D71, D81, D80, and D82 images are writable file containers. Browser mode
+supports directory listings, standard and TCBM2SD fast loading, KERNAL SAVE,
+and sequential PRG/SEQ/USR files through OPEN/PRINT#/CLOSE and
+OPEN/INPUT#/GET#/CLOSE. For example, `OPEN 4,8,4,"NOTES,S,W"` opens a new
+SEQ file; `OPEN 4,8,4,"NOTES,S,R"` reads it. REL records are not supported.
+The image commands R (rename), S (scratch), V (validate), and N (format)
+operate inside the mounted container. Pi1551 does not emulate these drive
+mechanisms as 1551 hardware.
+
+Image changes use a temporary copy beside the image and are published on
+CLOSE (or completion of SAVE). Keep enough free SD space for another copy
+of the image. Existing `.p1551.tmp` or `.p1551.bak` recovery files prevent
+further writes; preserve them for recovery before retrying. Write protection
+also applies to file writes and image commands.
+
+For Micro Illustrator, use `Lowercase ON` if its picture index omits a file
+with an uppercase ASCII `PIC.` prefix on SD. If Parobek's resident fastloader
+is installed, issue `@Q` before starting Micro Illustrator: the application
+uses RAM occupied by the loader's bank byte. See the
+[browser backport and validation notes](docs/PI1551-BROWSER-BACKPORT.md).
 
 Enter on a nonempty `.lst` loads its fliplist and mounts the first valid
 entry. Lines name D64/G64/D71/D80/D81/D82/PRG media, relative to the LST file's

@@ -101,3 +101,26 @@ test -f kernel.img
 ```
 
 Do not try to run `kernel.img` on the build host.
+
+## Browser and writable image regressions
+
+The VICE tests require an existing Linux VICE source/build tree, its PLUS4
+ROM/data directory, the 1551 DOS ROM, and ACME. Supply paths explicitly;
+the tests relink VICE into this repository's ignored `build/` directory.
+No ROM, application or picture fixture is committed by the test harness.
+
+```sh
+python3 tests/test_tcbm2sd_protocol.py
+python3 tests/test_cbm_image_io.py --c1541 "$C1541"
+python3 tools/test_cbm_writer_vice.py --vice "$XPLUS4"
+python3 tools/build_browser_vice_test.py --vice-build "$VICE_BUILD"
+python3 tools/test_browser_vice.py --vice-data "$VICE_DATA" \
+  --dos-rom "$DOS1551_ROM" --c1541 "$C1541" \
+  --micro-prg "$MICRO_ILLUSTRATOR" --picture "$PICTURE1" --picture "$PICTURE2"
+```
+
+Omit the optional Micro Illustrator/picture arguments to run only generated
+fixtures. The VICE browser adapter executes the production Pi1551 command,
+protocol and GPIO code using cooperative MMIO and a POSIX FatFs adapter.
+It checks functionality; it does not qualify SD latency or physical Pi GPIO
+timing. See [the validation notes](docs/PI1551-BROWSER-BACKPORT.md).

@@ -19,7 +19,7 @@ def build_cli():
             "g++", "-std=c++11", "-Wall", "-Wextra", "-Werror",
             "-Wno-type-limits", "-O2", "-ffunction-sections", "-fdata-sections",
             "-Isrc", "-Iuspi/include", "tests/tcbm2sd_native.cpp",
-            "tests/fatfs_posix.cpp", "src/tcbm2sd_protocol.cpp", "src/cbm_diskimage.cpp",
+            "tests/fatfs_posix.cpp", "src/tcbm2sd_protocol.cpp", "src/cbm_diskimage.cpp", "src/cbm_files.cpp",
             "-Wl,--gc-sections", "-o", str(CLI),
         ],
         cwd=ROOT,

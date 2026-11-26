@@ -91,8 +91,13 @@ void cbm_image_reset_dir_entry_serial();
 void cbm_image_set_dir_entry_serial(u8 value);
 
 void cbm_image_close_channel(u8 channel);
+bool cbm_image_finish_channel(u8 channel);
+bool cbm_image_open_write(u8 channel, const char* filename, u8 type);
+bool cbm_image_write_channel(u8 channel, const u8* data, unsigned length);
+int cbm_image_error();
+bool cbm_image_edit_command(const char* command, unsigned& deleted);
 void cbm_image_close_all_channels();
-bool cbm_image_open_file(u8 channel, const char* filename, u32& fileSizeOut);
+bool cbm_image_open_file(u8 channel, const char* filename, u32& fileSizeOut, CbmFileType type = CBM_T_PRG);
 bool cbm_image_open_ts(u8 channel, u8 track, u8 sector, u32& fileSizeOut);
 bool cbm_image_read_channel_byte(u8 channel, u8& data);
 u32 cbm_image_channel_file_size(u8 channel);

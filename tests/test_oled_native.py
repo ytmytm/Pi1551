@@ -71,7 +71,7 @@ def run():
         subprocess.run(flags + ["-DRPI3=1", "-Wno-int-to-pointer-cast", "-Wno-type-limits",
                                "-Wno-unused-parameter", "-Wno-unused-variable",
                                "tests/disk_native.cpp", "tests/fatfs_posix.cpp", "src/DiskImage.cpp",
-                               "src/gcr.cpp", "src/prot.cpp", "src/cbm_diskimage.cpp", str(build / "lz.o"), "-Wl,--gc-sections",
+                               "src/gcr.cpp", "src/prot.cpp", "src/cbm_diskimage.cpp", "src/cbm_files.cpp", str(build / "lz.o"), "-Wl,--gc-sections",
                                "-o", str(build / "disk")], cwd=ROOT, check=True)
         subprocess.run([str(build / "disk"), str(build / "write.d64")], cwd=ROOT, check=True)
         subprocess.run(["gcc", "-c", "src/xga_font_data.c", "-o", str(build / "font.o")], cwd=ROOT, check=True)
@@ -81,7 +81,7 @@ def run():
         subprocess.run(flags + ["-DRPI3=1", "-Wno-int-to-pointer-cast", "-Wno-type-limits",
                                "-Wno-unused-parameter", "-Wno-reorder", "-Wno-unused-variable",
                                "-fno-sanitize=vptr", "tests/host_files_native.cpp", "tests/fatfs_posix.cpp",
-                               "src/commands_base.cpp", "tests/rtc_i2c_native.cpp", "-Wl,--gc-sections", "-o", str(build / "host-files")], cwd=ROOT, check=True)
+                               "src/commands_base.cpp", "src/cbm_diskimage.cpp", "src/cbm_files.cpp", "tests/rtc_i2c_native.cpp", "-Wl,--gc-sections", "-o", str(build / "host-files")], cwd=ROOT, check=True)
         subprocess.run([str(build / "host-files"), str(build / "host-save.prg")], cwd=ROOT, check=True)
         subprocess.run(flags + ["-DPI1551_NATIVE_TEST", "-DRPI3=1", "-Wno-int-to-pointer-cast",
                                "-Wno-type-limits", "-Wno-unused-parameter", "-Wno-reorder",
@@ -106,7 +106,7 @@ def run():
         subprocess.run(flags + ["-O0", "-DRPI3=1", "-Wno-int-to-pointer-cast", "-Wno-reorder",
                                "-Wno-type-limits", "-Wno-unused-parameter", "-fno-sanitize=vptr",
                                "tests/host_cd_native.cpp", "tests/fatfs_posix.cpp", "src/commands_base.cpp", "tests/rtc_i2c_native.cpp",
-                               "src/cbm_diskimage.cpp", "src/tcbm2sd_protocol.cpp", "src/DiskImage.cpp",
+                               "src/cbm_diskimage.cpp", "src/cbm_files.cpp", "src/tcbm2sd_protocol.cpp", "src/DiskImage.cpp",
                                "src/gcr.cpp", "src/prot.cpp", str(build / "lz.o"),
                                "-Wl,--gc-sections", "-o", str(build / "host-cd")], cwd=ROOT, check=True)
         subprocess.run([str(build / "host-cd"), str(card)], cwd=ROOT, check=True)
