@@ -82,6 +82,7 @@ public:
 	inline unsigned int TapeAutoplay() const { return tapeAutoplay; }
 	inline unsigned int SkipMotorSpinUpDelay() const { return skipMotorSpinUpDelay; }
 	inline unsigned int IdleSleep() const { return idleSleep; }
+	inline unsigned int FastloadByteDelayUs() const { return fastloadByteDelayUs; }
 
 	inline unsigned int AutoBootFB128() const { return autoBootFB128; }
 	inline const char* Get128BootSectorName() const { return C128BootSectorName; }
@@ -162,6 +163,7 @@ private:
 	unsigned int tapeAutoplay;
 	unsigned int skipMotorSpinUpDelay;
 	unsigned int idleSleep;
+	unsigned int fastloadByteDelayUs;
 	unsigned int autoBootFB128;
 
 	unsigned int displayTemperature;

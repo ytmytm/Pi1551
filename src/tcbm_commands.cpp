@@ -1469,6 +1469,10 @@ bool TCBM_Commands::FastSendByte(u8 data)
 	TCBM_Bus::SetStatus(fastCtx.status);
 	const Tcbm2sdProtocol::FastHandshakeStep step =
 		Tcbm2sdProtocol::NextFastStep(fastCtx.sequence);
+	// Some clients advance an IRQ-driven progress display while loading.
+	// Optional pacing lets that display finish even on a faster device.
+	const u32 delay=options.FastloadByteDelayUs();
+	if(delay)TCBM_Bus::WaitMicroSeconds(delay);
 	if (step.ack)
 		TCBM_Bus::AssertACK();
 	else

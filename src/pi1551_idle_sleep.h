@@ -6,6 +6,12 @@
 
 namespace Pi1551IdleSleep
 {
+	static constexpr u32 FAST_ACTIVITY_HOLDOFF_US = 1000000;
+	inline bool FastActivityExpired(u32 now, u32 lastActivity)
+	{
+		return static_cast<u32>(now-lastActivity) >= FAST_ACTIVITY_HOLDOFF_US;
+	}
+
 	static constexpr u16 ROM_TPI_WAIT_PC = 0xEAC4;
 	static constexpr u16 JOB_CODE_FIRST = 0x0002;
 	static constexpr u16 JOB_CODE_LAST = 0x0006;

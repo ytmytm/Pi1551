@@ -124,3 +124,10 @@ fixtures. The VICE browser adapter executes the production Pi1551 command,
 protocol and GPIO code using cooperative MMIO and a POSIX FatFs adapter.
 It checks functionality; it does not qualify SD latency or physical Pi GPIO
 timing. See [the validation notes](docs/PI1551-BROWSER-BACKPORT.md).
+
+## D64 loading-map and idle regressions
+
+`make test-pi1551-idle-native` checks the fast-activity sleep holdoff.
+The [Turbo Outrun map regression](docs/PI1551-TURBO-OUTRUN-MAP.md) exercises
+both Space transitions and checks the complete `MH` transfer, the loading
+map and the title after it, with a negative timing control.

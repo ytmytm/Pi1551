@@ -1,0 +1,178 @@
+{
+  "hardware_timing": false,
+  "game_source_unchanged": true,
+  "map_controls": {
+    "unpaced-negative": {
+      "passed": false,
+      "reproduced_hang": true,
+      "at_return": {
+        "load_cycles": 1962862,
+        "counter": 0,
+        "route_cells": 84,
+        "load_page": 128,
+        "drawn_page": 126
+      },
+      "after_wait": {
+        "counter": 0,
+        "route_cells": 84,
+        "load_page": 128,
+        "drawn_page": 128
+      },
+      "image_sha256": "fab7552614f26adb5875590bac6092c93469c906952df728d608dad9c65f9d79",
+      "dos_rom_sha256": "afdc855c331043a1a891572127bb7ef8941a08ea1ed03cb117d66565369b5a95",
+      "cart_rom_sha256": "d92b02af03006264bda9ec38849a1247aa4a43798ab2d078d84e70cb0b923b59",
+      "ack_delay": 0,
+      "production_byte_delay_us": 0,
+      "diagnostic_host_ram_patch": false,
+      "boot_load": {
+        "protocol": "kernal",
+        "cycles": 1967229,
+        "bytes": 2841,
+        "status": "a5001b1b",
+        "load_address": 4097
+      },
+      "hardware_timing": false
+    },
+    "paced-control": {
+      "passed": true,
+      "reproduced_hang": false,
+      "at_return": {
+        "counter": 9,
+        "route_cells": 140,
+        "load_page": 128,
+        "drawn_page": 122
+      },
+      "image_sha256": "fab7552614f26adb5875590bac6092c93469c906952df728d608dad9c65f9d79",
+      "dos_rom_sha256": "afdc855c331043a1a891572127bb7ef8941a08ea1ed03cb117d66565369b5a95",
+      "cart_rom_sha256": "d92b02af03006264bda9ec38849a1247aa4a43798ab2d078d84e70cb0b923b59",
+      "ack_delay": 64,
+      "diagnostic_host_ram_patch": false,
+      "boot_load": {
+        "protocol": "kernal",
+        "cycles": 2110772,
+        "bytes": 2841,
+        "status": "a5001b1b",
+        "load_address": 4097
+      },
+      "hardware_timing": false
+    },
+    "production-32-ramboard-parobek": {
+      "passed": true,
+      "reproduced_hang": false,
+      "at_return": {
+        "load_cycles": 3488806,
+        "counter": 9,
+        "route_cells": 140,
+        "load_page": 128,
+        "drawn_page": 122
+      },
+      "image_sha256": "fab7552614f26adb5875590bac6092c93469c906952df728d608dad9c65f9d79",
+      "dos_rom_sha256": "afdc855c331043a1a891572127bb7ef8941a08ea1ed03cb117d66565369b5a95",
+      "cart_rom_sha256": "d92b02af03006264bda9ec38849a1247aa4a43798ab2d078d84e70cb0b923b59",
+      "ack_delay": 0,
+      "production_byte_delay_us": 32,
+      "diagnostic_host_ram_patch": false,
+      "boot_load": {
+        "protocol": "kernal",
+        "cycles": 2110772,
+        "bytes": 2841,
+        "status": "a5001b1b",
+        "load_address": 4097
+      },
+      "hardware_timing": false
+    },
+    "production-32-plain": {
+      "passed": true,
+      "reproduced_hang": false,
+      "at_return": {
+        "load_cycles": 3488500,
+        "counter": 9,
+        "route_cells": 140,
+        "load_page": 128,
+        "drawn_page": 122
+      },
+      "image_sha256": "fab7552614f26adb5875590bac6092c93469c906952df728d608dad9c65f9d79",
+      "dos_rom_sha256": "187554776846349896cca6b1fd23e327606d11046d4ca56c895607d798f7d84f",
+      "cart_rom_sha256": null,
+      "ack_delay": 0,
+      "production_byte_delay_us": 32,
+      "diagnostic_host_ram_patch": false,
+      "boot_load": {
+        "protocol": "kernal",
+        "cycles": 7195785,
+        "bytes": 2841,
+        "status": "a5001a1b",
+        "load_address": 4097
+      },
+      "hardware_timing": false
+    }
+  },
+  "geos_byte_delay_32": {
+    "passed": true,
+    "checkpoint": 49910,
+    "entry": 4109,
+    "hooks": true,
+    "backend": "pi1551",
+    "image_sha256": "37fed305f06423a6a9a5bb2f4a296f36a15123031639e54616f63e0db5061847",
+    "boot_sha256": "86d6c438250dc2e0c233850e93454d96e27f4420db7ba3399f3da2b81be82947",
+    "application_sha256": "9cd972a3d61b74007cc84f0f2068a93220383c3422e2f1759fc680d72f4dfd44",
+    "hardware_timing": false,
+    "cart_rom_sha256": null,
+    "cart_load_vector": null,
+    "boot_load": null,
+    "execution_cycles": 14013557,
+    "second_drive": false,
+    "physical_keys": [],
+    "post_input_checkpoint": null
+  },
+  "address_change_byte_delay_32": [
+    {
+      "command": "%9/%8",
+      "passed": true,
+      "rom_load_at_9_and_8": true,
+      "u0_at_9": true,
+      "tksa70_at_9": true,
+      "status": "00, OK,00,00"
+    },
+    {
+      "command": "U0>",
+      "passed": true,
+      "rom_load_at_9_and_8": true,
+      "u0_at_9": true,
+      "tksa70_at_9": true,
+      "status": "00, OK,00,00"
+    }
+  ],
+  "protocol_native_tests": 17,
+  "rom_guard_tests": "passed, four shipped ROMs",
+  "idle_native_test": "passed: quiet-period boundary, repeat activity, timer wrap, active TALK",
+  "firmware_build": "Raspberry Pi 3, passed",
+  "firmware_sha256": "a5340648da105e81666bedf13dea895dcd35bd16e32ddc6aad029731f1cc2833",
+  "native_model_build": {
+    "original_vice_sha256": "dc75da8cf048889bfec1759d8e1baf353d0acca50a418e9aacef8de8ce83597b",
+    "original_vice_unchanged": true,
+    "sources_sha256": {
+      "src/tcbm_commands.cpp": "6e3be782e2f6861baa64adeabf7d47681b5ab308151cb0aa4c1535b7ed3c150f",
+      "src/tcbm_commands.h": "adbe81949fc2955ecd82858c2cd07afa150758132bc6203c81c21bfebac18e6b",
+      "src/tcbm_bus.cpp": "b318559b22fed8d782526b4ddc19983ec69a4ee7001c98bb3628185f9b40efad",
+      "src/tcbm_bus.h": "d8c54fc61a01d98b8d9efad42d43eaec391ea2149abf2e773a12e163268882b4",
+      "src/commands_base.cpp": "7a7fb5c2efd9f1cfe906776e0b8eda2e92a79a17d3705ad192bedf82888a6bc6",
+      "src/commands_base.h": "6b123995abb4fafb4b54838b09a3f7920b586de30a41219f7770e0d1396f532f",
+      "src/cbm_diskimage.cpp": "b420ff2ee019e8c10bfe401773096341b86ba880911f289b196a6486f2bfd5d7",
+      "src/cbm_diskimage.h": "6604ed8f6604212940c2557dd29981d114c0bee41542722979f9e9a30021890e",
+      "src/cbm_files.cpp": "2f0192e3b5b1532322de9fe4ea3bfa8ad86abc5f0d12e5b21bb205bd0990e757",
+      "src/cbm_files.h": "313ab3010a28bf46795d0fec20902fcf0492734c77e0fbfc05b84fbe8ec19afb",
+      "tests/vice/browser_backend.cpp": "a309ac80c4a259e82983ff5e4dfc3dc907b563d371bd8367631f2bace85ef231",
+      "tests/vice/bridge.c": "5d65051e68bb6ba0cb25f8bf4c36d5a8a898de96ff4bdc220b10793a515d728a",
+      "src/Pi1551FastHooks.cpp": "c7ef31699fda4f494610a47e8c719311bcc9cf03d1df11fdda0c654bf905e726",
+      "src/Pi1551FastHooks.h": "d7b2ac1a7eed19706f46d0946d5914b18559c2de092cb5d9ee961c84fe2c6f2b",
+      "src/Pi1551.cpp": "c41f15d46c9dfc6ae7e5c39bfb52ce3ccd2a1001ad36d5fa71c57dba7c852e55",
+      "src/Drive1551.cpp": "90911e0e7d6ede69fd7a9bc66586eb296537f394825ede3d032a6c52646af983",
+      "src/DiskImage.cpp": "fd9ad74a9c9e029908fc126e09b545becb8ee52a9f9bbc4fdc035fe17122161a",
+      "src/m6502.cpp": "e8be81a6b133c6f665167dc1fb195da495cf79262839144160694be586d0a744",
+      "src/m6502.h": "6e2256ec613fcd7c3a874598f330ee759901a11429994a1aa51fd301f8531d30"
+    },
+    "executable_sha256": "d9276bfa2e5aa6cb860ba9af6bc11ae63593b7ae746386f41922ccbe26863505",
+    "hardware_timing": false
+  }
+}

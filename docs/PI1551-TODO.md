@@ -3,7 +3,9 @@
 - Qualify the browser/image backport and D64 TCBM2SD hooks on physical Raspberry Pi
   GPIO: original and patched games, GEOS, BOOT.T2SD and Micro Illustrator;
   file reads/writes and transfers with/without RAMBOard and Parobek.
-  Native VICE results do not qualify electrical timing.
+  Native VICE results do not qualify electrical timing. In particular, retest
+  Turbo Outrun past the USA map with `fastloadByteDelayUs = 32`, and verify
+  fast requests restart the one-second idle-sleep holdoff.
 - Large cleanup: remove unused 1541/1581 code and debug HDMI output.
 - Consider a persistent `options.txt` / OLED setting for disk-image listing mode.
   Runtime selection already exists: `XI0` lists images as files, `XI1` as DIR
@@ -26,6 +28,8 @@
   [Parobek tests](PI1551-PAROBEK-TESTS.md): U0/$70 and original/patched programs.
 - [Cycle benchmarks](PI1551-D64-BENCHMARK.md), including stock DOS without
   RAMBOard or Parobek.
+- [Turbo Outrun map timing](PI1551-TURBO-OUTRUN-MAP.md): byte pacing and
+  fast-activity idle holdoff; hardware retest remains above.
 - [DOS compatibility regression](PI1551-DOS-COMPATIBILITY.md): U0> address
   changes in emulation and CR handling in commands / OPEN names.
 - SD2IEC commands are confirmed working by the user; the generic pending check

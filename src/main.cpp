@@ -2198,15 +2198,15 @@ EXIT_TYPE Emulate1541(FileBrowser* fileBrowser)
 static bool Pi1551DecodedSectorReader(void* context,u8 track,u8 sector,u8* data)
 { return static_cast<DiskImage*>(context)->GetDecodedSector(track,sector,data); }
 
-static void Pi1551ApplyNewInstructionTraps(u16 pc, EXIT_TYPE& exitReason)
+static bool Pi1551ApplyNewInstructionTraps(u16 pc, EXIT_TYPE& exitReason)
 {
     if (options.SkipMotorSpinUpDelay() && pc==0xfa33 && pi1551.m6502.GetA()==0xa7)
         pi1551.m6502.SetA(1);
-    if(Pi1551FastHooks::Apply(pi1551,roms,m_TCBM_Commands,s_u8Memory))return;
+    if(Pi1551FastHooks::Apply(pi1551,roms,m_TCBM_Commands,s_u8Memory))return true;
     // Keep the browser parent-directory extension on the command channel.
-    if(pc!=0xc230 || (peek6502_1551(0x7d)&15)!=15)return;
+    if(pc!=0xc230 || (peek6502_1551(0x7d)&15)!=15)return false;
     const u8 length=peek6502_1551(0xa4);
-    if(length<3 || s_u8Memory[0x200]!='C' || s_u8Memory[0x201]!='D')return;
+    if(length<3 || s_u8Memory[0x200]!='C' || s_u8Memory[0x201]!='D')return false;
     unsigned start=s_u8Memory[0x202]==':'?3:2;
     bool pop=start<length && s_u8Memory[0x200+start]=='_';
     pop=pop || (start+2<=length && s_u8Memory[0x200+start]=='.' && s_u8Memory[0x201+start]=='.');
@@ -2214,6 +2214,7 @@ static void Pi1551ApplyNewInstructionTraps(u16 pc, EXIT_TYPE& exitReason)
         write6502_1551(0xa4,0);m_TCBM_Commands.RequestPopDir();
         emulating=IEC_COMMANDS;exitReason=EXIT_CD;
     }
+    return false;
 }
 
 EXIT_TYPE Emulate1551(FileBrowser* fileBrowser)
@@ -2235,6 +2236,7 @@ EXIT_TYPE Emulate1551(FileBrowser* fileBrowser)
 	u8 idleSleepingData = 0;
 	bool idleSleepingDav = false;
 	u32 nextIdleSleepPollUs = 0;
+	u32 lastFastActivityUs = read32(ARM_SYSTIMER_CLO);
 	unsigned directDiskSwapRequest = 0;
 	unsigned numberOfImages = diskCaddy.GetNumberOfImages();
 	unsigned numberOfImagesMax = numberOfImages;
@@ -2348,7 +2350,8 @@ EXIT_TYPE Emulate1551(FileBrowser* fileBrowser)
 			if (pi1551.m6502.SYNC())
 			{
 				pc = pi1551.m6502.GetPC();
-				Pi1551ApplyNewInstructionTraps(pc, exitReason);
+				if(Pi1551ApplyNewInstructionTraps(pc, exitReason))
+					lastFastActivityUs=read32(ARM_SYSTIMER_CLO);
 
 				DiskImage* image = pi1551.drive.GetDiskImage();
 				if (!exitEmulation && !exitDoAutoLoad && !nextDisk && !prevDisk
@@ -2358,7 +2361,8 @@ EXIT_TYPE Emulate1551(FileBrowser* fileBrowser)
 					image && image->IsD64(), pc, pi1551.drive.IsMotorOn(),
 					pi1551.drive.IsLEDOn(), pi1551.drive.IsDiskChangeInProgress(),
 					TCBM_Bus::IsDataSetToOut(),
-					pi1551.m6502.IRQ.IsAsserted(), s_u8Memory))
+					pi1551.m6502.IRQ.IsAsserted(), s_u8Memory)
+					&& Pi1551IdleSleep::FastActivityExpired(read32(ARM_SYSTIMER_CLO),lastFastActivityUs))
 				{
 					TCBM_Bus::ReadEmulationMode1551();
 					if (!Pi1551IdleSleep::HostCommandPending(TCBM_Bus::GetPI_Data()))

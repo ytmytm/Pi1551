@@ -48,6 +48,10 @@ help:
 test-tcbm-gpio-native:
 	python3 tests/test_tcbm_gpio_differential.py
 
+.PHONY: test-pi1551-idle-native
+test-pi1551-idle-native:
+	python3 tests/test_pi1551_idle.py
+
 .PHONY: test-m6502-native
 test-m6502-native:
 	python3 tests/test_m6502_differential.py

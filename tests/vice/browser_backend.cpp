@@ -81,6 +81,12 @@ extern "C" u32 Pi1551NativeRead32(unsigned address) {
     return (value&~directions)|(latch&directions);
 }
 extern "C" void Pi1551NativeWrite32(unsigned address,u32 value) {
+#ifdef PI1551_TEST_EMULATION
+    // Diagnostic control: emulate a slower device ACK without changing clients.
+    static const unsigned delay=getenv("PI1551_TEST_FAST_ACK_DELAY")?atoi(getenv("PI1551_TEST_FAST_ACK_DELAY")):0;
+    if(emulationBlocking && (address==ARM_GPIO_GPSET0 || address==ARM_GPIO_GPCLR0) && (value&PIGPIO_MASK_OUT_ACK))
+        for(unsigned i=0;i<delay;++i)swapcontext(&drive,&host);
+#endif
     if(address==ARM_GPIO_GPSET0)latch|=value;
     if(address==ARM_GPIO_GPCLR0)latch&=~value;
     publish();
@@ -93,6 +99,11 @@ extern "C" void RPI_SetGpioInputPullUp(rpi_gpio_pin_t pin) { directions&=~(1u<<p
 extern "C" unsigned TimerGetTicks() { return ticks/2; }
 static void run() {
     NativeFatFSRoot(getenv("PI1551_TEST_ROOT"));
+    if(const char* delay=getenv("PI1551_TEST_FASTLOAD_BYTE_DELAY_US")) {
+        char setting[80];snprintf(setting,sizeof(setting),"fastloadByteDelayUs = %u\n",unsigned(atoi(delay)));
+        options.Process(setting);
+        if(options.FastloadByteDelayUs()!=unsigned(atoi(delay)))abort();
+    }
     TCBM_Bus::ForceDevFromDeviceId(8+unit);
     Probe commands;probe=&commands;
     commands.SetLowercaseBrowseModeFilenames(getenv("PI1551_TEST_LOWERCASE") && *getenv("PI1551_TEST_LOWERCASE")=='1');
@@ -126,6 +137,19 @@ static void run() {
         if(getenv("PI1551_TEST_TRACE") && pi1551.m6502.SYNC() && pi1551.m6502.GetPC()==0xf19d && s_u8Memory[2]&0x80)fprintf(stderr,"IRQ job=%02x motor=%u\n",s_u8Memory[2],pi1551.drive.IsMotorOn());
         if(pi1551.m6502.SYNC() && pi1551.m6502.GetPC()==0xfa33 && pi1551.m6502.GetA()==0xa7)pi1551.m6502.SetA(1);
         if(hooks && pi1551.m6502.SYNC()) {
+            if(getenv("PI1551_TEST_TRACE_HOOKS")) {
+                const u16 pc=pi1551.m6502.GetPC();
+                if(pc==0xc0c0 || pc==0xc230 || pc==0xc0e4) {
+                    u16 address;u8 sp,a,x,y,p;pi1551.m6502.GetRegs(address,sp,a,x,y,p);
+                    fprintf(stderr,"HOOK entry pc=%04x sp=%02x y=%02x secondary=%02x length=%u command=",
+                        pc,sp,y,s_u8Memory[0x7d],unsigned(s_u8Memory[0xa4]));
+                    for(unsigned i=0;i<s_u8Memory[0xa4];++i)fprintf(stderr,"%02x",s_u8Memory[0x200+i]);
+                    fprintf(stderr,"\n");
+                    if(const char* dump=getenv("PI1551_TEST_DRIVE_RAM"))if(FILE* f=fopen(dump,"wb")) {
+                        fwrite(s_u8Memory,1,sizeof(s_u8Memory),f);fclose(f);
+                    }
+                }
+            }
             emulationBlocking=true;
             if(Pi1551FastHooks::Apply(pi1551,roms,commands,s_u8Memory))
                 fprintf(stderr,"HOOK transfer complete pc=%04x\n",pi1551.m6502.GetPC());
