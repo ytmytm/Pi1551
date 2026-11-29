@@ -70,11 +70,13 @@ value 0 and reproduces the hang. `MH` matches in every case. See
 [recorded results](PI1551-TURBO-OUTRUN-MAP-RESULTS.json).
 
 Separately, each completed fast handoff refreshes the last-fast-activity
-clock. Idle sleep requires one quiet second since that timestamp, in
+clock. Idle sleep requires five quiet seconds since that timestamp, in
 addition to all existing ROM/bus/motor/channel conditions. A blocking fast
 handoff does not run the idle decision at all. The native idle test covers
 the delay boundary, subsequent activity, timer wrap and an active TALK.
 The extra timer read is only made after the existing idle conditions pass.
+The five-second quiet period gives fast operations a DOS-like interval
+before sleep; the normal ROM/motor conditions still apply independently.
 
 Physical GPIO timing and the selected delay still require a real-hardware
 retest. The VICE results are functional evidence, not an electrical test.

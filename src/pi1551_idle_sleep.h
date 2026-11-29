@@ -6,7 +6,7 @@
 
 namespace Pi1551IdleSleep
 {
-	static constexpr u32 FAST_ACTIVITY_HOLDOFF_US = 1000000;
+	static constexpr u32 FAST_ACTIVITY_HOLDOFF_US = 5000000;
 	inline bool FastActivityExpired(u32 now, u32 lastActivity)
 	{
 		return static_cast<u32>(now-lastActivity) >= FAST_ACTIVITY_HOLDOFF_US;
