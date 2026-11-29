@@ -14,7 +14,9 @@ IdleSleep = 1 // Pause D64 emulation only when the ROM and host bus are idle.
 // G64, active transfers and unsupported/custom ROM idle loops do not sleep.
 
 // Fastloader compatibility, options.txt only (reboot after editing).
-fastloadByteDelayUs = 0 // 0 = full speed; try 32 for Turbo Outrun map loading.
+// Turbo Outrun hangs if it loads too quickly: its loading-map animation needs time.
+// Applies only inside disk images; direct SD browser reads always run at full speed.
+//fastloadByteDelayUs = 32 // Default; set 0 to disable image-read pacing.
 
 // Configured DOS slots: Settings -> ROM selects a loaded slot immediately.
 // There is no longpress ROM selector and no ROM switching through the Browser.

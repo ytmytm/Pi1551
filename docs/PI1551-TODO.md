@@ -4,7 +4,7 @@
   GPIO: original and patched games, GEOS, BOOT.T2SD and Micro Illustrator;
   file reads/writes and transfers with/without RAMBOard and Parobek.
   Native VICE results do not qualify electrical timing. In particular, retest
-  Turbo Outrun past the USA map with `fastloadByteDelayUs = 32`, and verify
+  Turbo Outrun past the USA map with the default `fastloadByteDelayUs = 32`, and verify
   fast requests restart the one-second idle-sleep holdoff.
 - Large cleanup: remove unused 1541/1581 code and debug HDMI output.
 - Consider a persistent `options.txt` / OLED setting for disk-image listing mode.

@@ -56,6 +56,7 @@ receive:
  lda #$40 : sta $fef2
  lda $9d : sta $0703 : lda $9e : sta $0704
  lda #$ff : sta $fef3
+transfer_done:
  cli
  jsr $ffab
  jsr $ffcc

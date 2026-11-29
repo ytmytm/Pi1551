@@ -790,7 +790,7 @@ All four runtime Sound items trigger the one-second preview described above.
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `RAMBOard` | `0` | Enable 8 KiB drive RAM expansion at `$8000`. Use with `dos1551-ram.bin`; this comes from the [1551-RAMBOard](https://github.com/ytmytm/1551-RAMBOard) project and is supported by [Parobek](https://github.com/ytmytm/plus4-parobek) fastloaders. |
-| `fastloadByteDelayUs` | `0` | Extra microseconds before each TCBM2SD fast read ACK. `0` keeps full speed; `32` allows Turbo Outrun's loading-map animation to finish. Set in `options.txt` and reboot. |
+| `fastloadByteDelayUs` | `32` | Extra microseconds before each TCBM2SD fast read ACK inside mounted disk images. Turbo Outrun hangs when loading outpaces its map animation. Direct SD browser reads always run at full speed. Set `0` to disable image-read pacing; reboot after editing. |
 | `skipMotorSpinUpDelay` | `0` | Skip 1551 motor spin-up delay when set to `1`. |
 | `IdleSleep` | `1` | Initial state of `Drive` → `Idle trap`: `1` = ON, `0` = OFF. See [Drive settings](#drive) for what each state does. |
 

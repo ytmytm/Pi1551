@@ -15,8 +15,8 @@ for name in ('image','vice-data','dos-rom','c1541'):p.add_argument('--'+name,typ
 p.add_argument('--cart-rom',type=Path);p.add_argument('--label',required=True)
 p.add_argument('--expect-hang',action='store_true');p.add_argument('--diagnostic-map-patch',action='store_true')
 p.add_argument('--ack-delay',type=int,default=0)
-p.add_argument('--byte-delay-us',type=int,default=0);a=p.parse_args()
-assert a.ack_delay>=0 and a.byte_delay_us>=0
+p.add_argument('--byte-delay-us',type=int);a=p.parse_args()
+assert a.ack_delay>=0 and (a.byte_delay_us is None or a.byte_delay_us>=0)
 assert Path(a.label).name==a.label and a.label not in ('.','..')
 work=root/'build/turbo-map'/a.label;work.mkdir(parents=True,exist_ok=True)
 for name in ('result.json','key.txt'):(work/name).unlink(missing_ok=True)
@@ -25,7 +25,8 @@ shutil.copyfile(source,work/'disk.d64')
 for name,out in (('*','boot.prg'),('mh','mh.prg')):
     subprocess.run([a.c1541,work/'disk.d64','-read',name,work/out],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 raw=(work/'boot.prg').read_bytes();entry=int(re.search(rb'\x9e\s*(\d+)',raw[:256])[1])
-env=dict(PI1551_TEST_ROOT=str(work),PI1551_TEST_DISK='disk.d64',PI1551_TEST_KEY_FILE=str(work/'key.txt'),PI1551_TEST_DRIVE_RAM=str(work/'drive-ram.bin'),PI1551_TEST_ROM=str(a.dos_rom.resolve()),PI1551_TEST_TRACE_HOOKS='1',PI1551_TEST_FAST_ACK_DELAY=str(a.ack_delay),PI1551_TEST_FASTLOAD_BYTE_DELAY_US=str(a.byte_delay_us))
+env=dict(PI1551_TEST_ROOT=str(work),PI1551_TEST_DISK='disk.d64',PI1551_TEST_KEY_FILE=str(work/'key.txt'),PI1551_TEST_DRIVE_RAM=str(work/'drive-ram.bin'),PI1551_TEST_ROM=str(a.dos_rom.resolve()),PI1551_TEST_TRACE_HOOKS='1',PI1551_TEST_FAST_ACK_DELAY=str(a.ack_delay))
+if a.byte_delay_us is not None:env['PI1551_TEST_FASTLOAD_BYTE_DELAY_US']=str(a.byte_delay_us)
 s=Session(root/'build/vice-emulation/xplus4',a.vice_data,a.dos_rom,work,env,cart_rom=a.cart_rom)
 def capture(name):
     s.command(f'screenshot "{work/(name+".png")}" 2')

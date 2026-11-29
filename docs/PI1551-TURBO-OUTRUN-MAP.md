@@ -55,10 +55,12 @@ Two causal controls were exercised:
 
 `fastloadByteDelayUs` in `options.txt` adds an optional delay after data and
 status are ready and before each TCBM2SD fast-read ACK. It affects file,
-directory and block reads, including handoffs during D64 emulation. It does
-not change ordinary ROM loaders or fast block writes. The default is **0**,
-retaining full speed. Set it to **32** and reboot to test Turbo Outrun on
-hardware; this value passes the native VICE model. No game image is patched.
+directory and block reads **inside mounted disk images**, including handoffs
+during D64 emulation. It does not change direct SD browser reads, ordinary
+ROM loaders or fast block writes. The default is **32 µs**, so Turbo Outrun
+gets the compatibility delay without editing the configuration. The sample
+`options.txt` entry is commented out and documents this default. Set it to
+**0** and reboot to disable pacing inside images. No game image is patched.
 There is currently no OLED setting for this startup option.
 
 The production option, with the native ACK control disabled, completes the
@@ -85,14 +87,39 @@ Use the VICE build/data paths documented in the other D64 regressions.
 ```sh
 python3 tools/build_browser_vice_test.py --emulation --vice-build "$VICE_BUILD"
 make test-pi1551-idle-native
-python3 tools/test_turbo_map_vice.py --label turbo-negative --expect-hang --image "$TCBM/Nowy folder/games/turbo_outrun-tcbmfast.d64" --vice-data "$VICE_DATA" --dos-rom sdcard/dos1551-ram.bin --cart-rom build/parobek-roms/parobek-via.bin --c1541 "$VICE_BUILD/src/c1541"
-python3 tools/test_turbo_map_vice.py --label turbo-paced --byte-delay-us 32 --image "$TCBM/Nowy folder/games/turbo_outrun-tcbmfast.d64" --vice-data "$VICE_DATA" --dos-rom sdcard/dos1551-ram.bin --cart-rom build/parobek-roms/parobek-via.bin --c1541 "$VICE_BUILD/src/c1541"
+python3 tools/test_turbo_map_vice.py --label turbo-negative --byte-delay-us 0 --expect-hang --image "$TCBM/Nowy folder/games/turbo_outrun-tcbmfast.d64" --vice-data "$VICE_DATA" --dos-rom sdcard/dos1551-ram.bin --cart-rom build/parobek-roms/parobek-via.bin --c1541 "$VICE_BUILD/src/c1541"
+python3 tools/test_turbo_map_vice.py --label turbo-default --image "$TCBM/Nowy folder/games/turbo_outrun-tcbmfast.d64" --vice-data "$VICE_DATA" --dos-rom sdcard/dos1551-ram.bin --cart-rom build/parobek-roms/parobek-via.bin --c1541 "$VICE_BUILD/src/c1541"
 ```
 
 Repeat the positive case with `sdcard/dos1551.bin` and without `--cart-rom`
-for the plain configuration. `--ack-delay 64` enables the separate native
-ACK timing control; `--diagnostic-map-patch` enables the host-RAM control.
+for the plain configuration. `--byte-delay-us 0 --ack-delay 64` enables
+the separate native ACK timing control;
+`--byte-delay-us 0 --diagnostic-map-patch` enables the host-RAM control.
 Neither flag is needed for the production option test. Screenshots, host
 RAM captures, drive command traces and monitor transcripts are retained
 under `build/turbo-map/<label>/`. A successful negative control explicitly
 reports `passed:false, reproduced_hang:true` rather than a successful game.
+
+## Default delay and direct SD reads
+
+The default is now 32 µs and the delay is conditional on an active CBM image
+mount. `tools/test_fast_pacing_scope_vice.py` compares an explicit override of
+0 with the firmware default, for both U0 and TKSA $70. Every received payload
+is checked byte for byte. For 2,051 bytes, monitor cycles from the receiving
+loop to the end of transfer were:
+
+| Medium | Protocol | Override 0 | Default 32 |
+| --- | --- | ---: | ---: |
+| Direct SD browser | $70 | 188154 | 188154 |
+| Direct SD browser | U0 | 188303 | 188303 |
+| D81 browser image | $70 | 191789 | 292423 |
+| D81 browser image | U0 | 191939 | 292653 |
+
+The direct SD cases have identical cycle counts. The default D64 regression
+omits `--byte-delay-us`, so no test override selects the compatibility delay.
+See [default/scope results](PI1551-FAST-PACING-SCOPE-RESULTS.json).
+
+```sh
+python3 tools/build_browser_vice_test.py --vice-build "$VICE_BUILD"
+python3 tools/test_fast_pacing_scope_vice.py --vice-data "$VICE_DATA" --dos-rom sdcard/dos1551.bin --c1541 "$VICE_BUILD/src/c1541"
+```

@@ -1470,8 +1470,8 @@ bool TCBM_Commands::FastSendByte(u8 data)
 	const Tcbm2sdProtocol::FastHandshakeStep step =
 		Tcbm2sdProtocol::NextFastStep(fastCtx.sequence);
 	// Some clients advance an IRQ-driven progress display while loading.
-	// Optional pacing lets that display finish even on a faster device.
-	const u32 delay=options.FastloadByteDelayUs();
+	// Pace only mounted images; direct SD browser reads retain full speed.
+	const u32 delay=IsCbmImageModeActive()?options.FastloadByteDelayUs():0;
 	if(delay)TCBM_Bus::WaitMicroSeconds(delay);
 	if (step.ack)
 		TCBM_Bus::AssertACK();

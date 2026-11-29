@@ -131,3 +131,8 @@ timing. See [the validation notes](docs/PI1551-BROWSER-BACKPORT.md).
 The [Turbo Outrun map regression](docs/PI1551-TURBO-OUTRUN-MAP.md) exercises
 both Space transitions and checks the complete `MH` transfer, the loading
 map and the title after it, with a negative timing control.
+
+`tools/test_fast_pacing_scope_vice.py` uses the browser adapter to compare
+U0/$70 receive cycles on direct SD files and in D81 images, with pacing
+disabled and with the firmware default. See the same map regression document
+for the command and recorded counts.
