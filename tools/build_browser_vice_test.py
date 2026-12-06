@@ -17,7 +17,7 @@ for name in ['tests/vice/browser_backend.cpp','tests/fatfs_posix.cpp','tests/rtc
 obj=out/'lz.o';objects.append(obj);subprocess.run(['gcc','-O2','-c',root/'src/lz.c','-o',obj],check=True)
 obj=out/'bridge.o';objects.append(obj)
 subprocess.run(['gcc','-O2','-DHAVE_CONFIG_H',*['-I'+str(f) for f in (build/'src',source,source/'drive',source/'core',source/'core/rtc',source/'lib/p64')],'-c',root/'tests/vice/bridge.c','-o',obj],check=True)
-wrappers=['drivecpu_execute','drivecpu_reset','drivecpu_trigger_reset','file_system_attach_disk','file_system_detach_disk']
+wrappers=['drivecpu_execute','drivecpu_reset','drivecpu_trigger_reset','file_system_attach_disk','file_system_detach_disk','f_sync']
 mk=out/'relink.mk'
 mk.write_text('include '+str(build/'src/Makefile')+'\n.PHONY: pi1551-browser\npi1551-browser:\n\t$(CCLD) $(AM_CFLAGS) $(CFLAGS) $(xplus4_LDFLAGS) $(LDFLAGS) -Wl,--gc-sections -o '+str(out/'xplus4')+' $(xplus4_OBJECTS) '+' '.join(map(str,objects))+' '+' '.join('-Wl,--wrap='+n for n in wrappers)+' $(xplus4_LDADD) $(LIBS)\n')
 subprocess.run(['make','-f',mk,'pi1551-browser'],cwd=build/'src',check=True)

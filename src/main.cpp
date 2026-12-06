@@ -3048,8 +3048,10 @@ void emulator()
         }
         else
         {
-            Pi1551Oled::Service(false);
-            if (Pi1551Oled::TransitionPending()) Pi1551Oled::CompleteTransition();
+            if (!m_TCBM_Commands.IsTransferActive()) {
+                Pi1551Oled::Service(false);
+                if (Pi1551Oled::TransitionPending()) Pi1551Oled::CompleteTransition();
+            }
             if (emulating != IEC_COMMANDS) continue;
             TCBM_Bus::ReadBrowseMode();
             if (options.GetDisableSD2IECCommands() && TCBM_Bus::IsReset()) {

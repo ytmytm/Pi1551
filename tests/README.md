@@ -110,7 +110,24 @@ executes the production command state machine and GPIO code with ASan/UBSan
 at `-Ofast`, simulating a host that holds the final byte on DIO after ACK.
 It covers all 256 final values, one/two-sector D82 writes, exact readback,
 unchanged sectors, and accepting commands after DIO/DAV changes or reset.
+The 3,072 scenarios include synchronization failures and check that sync
+finishes before the final ACK, EOI/error stays visible until host progress,
+and a command-valued final byte prevents idle sleep until host progress.
 The host simulates GPIO timing; physical Raspberry Pi timing is not tested.
+
+With the production VICE adapter built by `tools/build_browser_vice_test.py`,
+run the supplied private U0TEST disk through the real Plus/4 CPU/KERNAL:
+
+```sh
+python3 tools/test_tcbm_blocks_vice.py --image /path/to/tcbm_u0_test.d82 \
+  --vice-data /path/to/vice-data --dos-rom sdcard/dos1551-ram.bin \
+  --sd-delay-us 10000 --idle-delay-us 1000
+```
+
+This checks all 64 trials, `RESTORE VERIFIED`, and a byte-identical complete
+image after restoration. The host continues running during simulated SD
+sync and idle-poll delays; the 2.01 code hangs with a 10 ms sync delay.
+The image is copied to `build/` and is never modified at its source path.
 
 Run from the repository root:
 

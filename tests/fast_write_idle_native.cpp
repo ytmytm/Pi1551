@@ -20,12 +20,20 @@ void FileBrowser::RefreshDevicesEntries(std::vector<BrowsableList::Entry>&, bool
 extern "C" FRESULT f_getfree(const TCHAR*, DWORD*, FATFS**) { return FR_DISK_ERR; }
 bool Pi1551Oled::Enabled() { return true; }
 extern void NativeFatFSRoot(const std::string&);
+extern void NativeFatFSFail(const std::string&);
 
 static u32 latch = 0, clockUs = 0;
 static u8 hostData = 0;
 static bool hostDav = true, writing = false;
 static unsigned acknowledged = 0, advanceAfter = 0;
 static std::vector<u8> payload;
+static bool syncBeforeFinalAck = false;
+extern "C" FRESULT __real_f_sync(FIL*);
+extern "C" FRESULT __wrap_f_sync(FIL* file)
+{
+    syncBeforeFinalAck = writing && acknowledged + 1 == payload.size();
+    return __real_f_sync(file);
+}
 extern "C" unsigned TimerGetTicks() { return clockUs; }
 static const unsigned pins[] = {PIGPIO_DIO1, PIGPIO_DIO2, PIGPIO_DIO3, PIGPIO_DIO4,
                                PIGPIO_DIO5, PIGPIO_DIO6, PIGPIO_DIO7, PIGPIO_DIO8};
@@ -68,6 +76,8 @@ struct WriteProbe : TCBM_Commands
 {
     u8 Poll() { return ReadTCBMCommandByte(); }
     void ResetMachine() { ResetStateMachine(); }
+    void RestoreBus() { PrepareBrowseIdleBus(); }
+    const char* Status() { return errorMessage; }
 };
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "FAIL fast write:%d: %s\n", __LINE__, #x); return 1; } } while (0)
@@ -82,6 +92,7 @@ int main(int argc, char** argv)
     for (unsigned count : {1u, 2u})
     for (unsigned final = 0; final < 256; ++final)
     for (unsigned resume = 0; resume < 3; ++resume)
+    for (bool syncFailure : {false, true})
     {
         WriteProbe commands;
         hostDav = true; hostData = 0;
@@ -94,15 +105,24 @@ int main(int argc, char** argv)
         payload.back() = final;
         hostData = payload[0]; hostDav = false;
         acknowledged = advanceAfter = 0; writing = true;
+        syncBeforeFinalAck = false;
+        if (syncFailure) NativeFatFSFail("sync");
         commands.SimulateIECUpdate();
         CHECK(!writing && acknowledged == payload.size());
+        CHECK(syncBeforeFinalAck);
+        if (syncFailure) CHECK(!strncmp(commands.Status(), "25,", 3));
         CHECK(commands.GetState() == TCBM_Commands::TCBM_STATE_IDLE);
+        CHECK(commands.IsTransferActive() == (final >= 0x81 && final <= 0x84));
         CHECK(latch & PIGPIO_MASK_OUT_ACK);
+        const u32 status = PIGPIO_MASK_OUT_STATUS1 | (syncFailure ? 0 : PIGPIO_MASK_OUT_STATUS0);
+        commands.RestoreBus();
+        CHECK((latch & (PIGPIO_MASK_OUT_STATUS0 | PIGPIO_MASK_OUT_STATUS1)) == status);
         CHECK(hostDav && hostData == final);
         for (unsigned poll = 0; poll < 32; ++poll)
         {
             CHECK(commands.Poll() == 0);
             CHECK(latch & PIGPIO_MASK_OUT_ACK);
+            CHECK((latch & (PIGPIO_MASK_OUT_STATUS0 | PIGPIO_MASK_OUT_STATUS1)) == status);
         }
 
         // The same code must be accepted after DIO clears, DAV drops, or reset.
@@ -125,5 +145,5 @@ int main(int argc, char** argv)
         cbm_image_block_io_end();
     }
     cbm_image_unmount();
-    puts("PASS: 1536 fast writes, all final bytes, exact readback, idle ACK, next command and reset");
+    puts("PASS: 3072 fast writes, sync before final ACK, held EOI/error, all final bytes, readback, next command and reset");
 }

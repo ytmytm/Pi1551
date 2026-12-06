@@ -240,6 +240,7 @@ void TCBM_Commands::AbortBlockingTransfer(const char* reason)
 void TCBM_Commands::ResetStateMachine()
 {
     lastFastWriteByte = 0;
+    fastWriteFinalPending = false;
     tcbmState        = TCBM_STATE_IDLE;
     deviceRole       = DEVICE_ROLE_PASSIVE;
     secondaryAddress = 0;
@@ -405,7 +406,11 @@ u8 TCBM_Commands::ReadTCBMCommandByte()
     TCBM_Bus::ReadBrowseMode();
     if (!TCBM_Bus::IsDAVAsserted())
     {
-        lastFastWriteByte = 0;
+        if (fastWriteFinalPending)
+        {
+            fastWriteFinalPending = false;
+            TCBM_Bus::SetStatus(TCBM_STATUS_OK);
+        }
         return 0;
     }
 
@@ -417,11 +422,15 @@ u8 TCBM_Commands::ReadTCBMCommandByte()
     if (first != second)
         return 0;
 
-    // The host clears DIO after sampling the final ACK. Until then a
-    // payload byte in the command range must not start another handshake.
-    if (lastFastWriteByte && second == lastFastWriteByte)
-        return 0;
-    lastFastWriteByte = 0;
+    // Keep EOI/error visible until the host samples the final ACK and
+    // progresses. An unchanged payload must not start a command handshake.
+    if (fastWriteFinalPending)
+    {
+        if (second == lastFastWriteByte)
+            return 0;
+        fastWriteFinalPending = false;
+        TCBM_Bus::SetStatus(TCBM_STATUS_OK);
+    }
 
     if (!(second & 0x80))
         return 0;
@@ -967,7 +976,7 @@ void TCBM_Commands::PrepareBrowseIdleBus()
 {
 	TCBM_Bus::SetDataInput();
 	TCBM_Bus::ReadBrowseMode();
-	TCBM_Bus::SetStatus(TCBM_STATUS_OK);
+	TCBM_Bus::SetStatus(fastWriteFinalPending ? fastCtx.status : TCBM_STATUS_OK);
 	TCBM_Bus::AssertACK();
 	TCBM_Bus::ForceDevFromDeviceId(deviceID);
 	SetDebugLine(0, "TCBM idle (%s)", RoleToString(deviceRole));
@@ -1505,13 +1514,8 @@ bool TCBM_Commands::FastReceiveBlockByte(u8& data)
 
 	TCBM_Bus::ReadBrowseMode();
 	data = TCBM_Bus::GetPI_Data();
-	TCBM_Bus::SetStatus(fastCtx.status);
-	// ACK is the confirmation. Do not change it before the byte is present and
-	// sampled; doing so races the 6502 block-writer client.
-	if (step.ack)
-		TCBM_Bus::AssertACK();
-	else
-		TCBM_Bus::ReleaseACK();
+	// The caller writes the byte and completes final SD synchronization
+	// before publishing status and ACK.
 	return true;
 }
 
@@ -1845,14 +1849,33 @@ void TCBM_Commands::ServiceFastBlockWriteState()
 		if (!cbm_image_block_io_write_byte(data))
 		{
 			fastCtx.status = TCBM_STATUS_SEND;
-			Error(ERROR_74_DRlVE_NOT_READY);
-			continue;
+			Error(ERROR_25_WRITE_ERROR);
+		}
+		else if (blockIoBytesRemaining > 0)
+			--blockIoBytesRemaining;
+
+		const bool finished = !blockIoBytesRemaining;
+		if (finished)
+		{
+			if (!cbm_image_block_io_end())
+			{
+				fastCtx.status = TCBM_STATUS_SEND;
+				Error(ERROR_25_WRITE_ERROR);
+			}
+			lastFastWriteByte = data;
+			fastWriteFinalPending = true;
+			fastCtx.initialised = false;
+			tcbmState = TCBM_STATE_IDLE;
+			deviceRole = DEVICE_ROLE_PASSIVE;
 		}
 
-		if (blockIoBytesRemaining > 0)
-			--blockIoBytesRemaining;
-		if (!blockIoBytesRemaining && data >= TCBM_CODE_COMMAND && data <= TCBM_CODE_SEND)
-			lastFastWriteByte = data;
+		TCBM_Bus::SetStatus(fastCtx.status);
+		if (fastCtx.sequence.ack)
+			TCBM_Bus::AssertACK();
+		else
+			TCBM_Bus::ReleaseACK();
+		if (finished)
+			return;
 	}
 }
 

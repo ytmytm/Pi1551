@@ -65,7 +65,10 @@ public:
 
     // Diagnostic accessors
     TCBMState GetState() const { return tcbmState; }
-    bool IsTransferActive() const { return tcbmState != TCBM_STATE_IDLE; }
+    bool IsTransferActive() const {
+        return tcbmState != TCBM_STATE_IDLE || (fastWriteFinalPending &&
+            lastFastWriteByte >= TCBM_CODE_COMMAND && lastFastWriteByte <= TCBM_CODE_SEND);
+    }
     const char* GetStateName() const;
 
     // Debug overlay (rendered on HDMI screen)
@@ -212,5 +215,6 @@ protected:
 
 	u32 blockIoBytesRemaining;
 	u8 lastFastWriteByte;
+	bool fastWriteFinalPending;
 };
 #endif

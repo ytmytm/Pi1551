@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory(prefix="pi1551-fast-write-") as temporary:
         "-DPI1551_NATIVE_TCBM_TEST", "-Wno-int-to-pointer-cast",
         "-fsanitize=address,undefined", "-fno-omit-frame-pointer",
         "-ffunction-sections", "-fdata-sections", "-Isrc", "-Iuspi/include",
-        *SOURCES, str(card / "lz.o"), "-Wl,--gc-sections", "-o", str(exe),
+        *SOURCES, str(card / "lz.o"), "-Wl,--wrap=f_sync", "-Wl,--gc-sections", "-o", str(exe),
     ], cwd=ROOT, check=True, env=env)
     (card / "disk.d82").write_bytes(bytes(1066496))
     subprocess.run([exe, card], cwd=ROOT, check=True, env=env, timeout=60)

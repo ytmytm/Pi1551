@@ -141,6 +141,6 @@ u32 cbm_image_ts_byte_offset(u8 track, u8 sector);
 bool cbm_image_block_io_begin(u8 track, u8 sector, u8 blockCount, u32& bytesOut, bool write);
 bool cbm_image_block_io_read_byte(u8& data);
 bool cbm_image_block_io_write_byte(u8 data);
-void cbm_image_block_io_end();
+bool cbm_image_block_io_end();
 
 #endif

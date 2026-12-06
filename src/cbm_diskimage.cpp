@@ -1090,12 +1090,13 @@ bool cbm_image_block_io_write_byte(u8 data)
 	return true;
 }
 
-void cbm_image_block_io_end()
+bool cbm_image_block_io_end()
 {
+	bool ok = true;
 	if (s_blockIo.writeMode && s_mount.filOpen)
 	{
-		f_sync(s_mount.fil);
-		f_close(s_mount.fil);
+		if (f_sync(s_mount.fil) != FR_OK) ok = false;
+		if (f_close(s_mount.fil) != FR_OK) ok = false;
 		if (f_open(s_mount.fil, s_mount.path, FA_READ) == FR_OK)
 		{
 			s_mount.fs.file = s_mount.fil;
@@ -1105,9 +1106,11 @@ void cbm_image_block_io_end()
 		{
 			s_mount.filOpen = false;
 			s_mount.active = false;
+			ok = false;
 		}
 	}
 
 	s_blockIo.active = false;
 	s_blockIo.writeMode = false;
+	return ok;
 }

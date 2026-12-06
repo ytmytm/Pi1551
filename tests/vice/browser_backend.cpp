@@ -45,6 +45,13 @@ static ucontext_t host,drive;
 static char stack[1024*1024];
 static uint32_t latch=0,directions=0;
 static uint64_t ticks=0;
+// Let the Plus/4 advance while the device is blocked on an SD synchronization.
+extern "C" FRESULT __real_f_sync(FIL*);
+extern "C" FRESULT __wrap_f_sync(FIL* file) {
+    static const unsigned delay=getenv("PI1551_TEST_SD_DELAY_US")?atoi(getenv("PI1551_TEST_SD_DELAY_US")):0;
+    for(unsigned i=0;i<delay*2;++i)swapcontext(&drive,&host);
+    return __real_f_sync(file);
+}
 static bool ready=false;
 static unsigned unit=0;
 static const unsigned pins[]={PIGPIO_DIO1,PIGPIO_DIO2,PIGPIO_DIO3,PIGPIO_DIO4,PIGPIO_DIO5,PIGPIO_DIO6,PIGPIO_DIO7,PIGPIO_DIO8};
@@ -165,7 +172,14 @@ static void run() {
         if(getenv("PI1551_TEST_TRACE") && cycle%4000000==0)fprintf(stderr,"DIAG p=%02x IRQ=%u motor=%u track=%u sector=%u job=%02x %02x %02x %02x CPU=%02x DDR=%02x C=%02x/%02x\n",pi1551.m6502.GetStatus(),pi1551.m6502.IRQ.IsAsserted(),pi1551.drive.IsMotorOn(),pi1551.drive.Track(),pi1551.drive.SectorPos(),s_u8Memory[2],s_u8Memory[3],s_u8Memory[4],s_u8Memory[5],pi1551.TPI.GetPortCPU()->GetOutput(),pi1551.TPI.GetPortCPU()->GetDirection(),pi1551.TPI.GetPortC()->GetInput(),pi1551.TPI.GetPortC()->GetOutput());
     }
 #else
-    for(;;)commands.SimulateIECUpdate();
+    const unsigned idleDelay=getenv("PI1551_TEST_IDLE_DELAY_US")?atoi(getenv("PI1551_TEST_IDLE_DELAY_US")):0;
+    for(;;) {
+        commands.SimulateIECUpdate();
+        // Model the firmware's WFE between idle browser polls. Finishing a
+        // write must stay active until the host has sampled the final ACK.
+        if(!commands.IsTransferActive())
+            for(unsigned i=0;i<idleDelay*2;++i)swapcontext(&drive,&host);
+    }
 #endif
 }
 // Same matrix injection as pico-1551's VICE adapter. VICE owns the host
