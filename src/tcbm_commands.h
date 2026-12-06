@@ -211,5 +211,6 @@ protected:
 	} fastRequest;
 
 	u32 blockIoBytesRemaining;
+	u8 lastFastWriteByte;
 };
 #endif

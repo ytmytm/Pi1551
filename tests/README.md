@@ -105,6 +105,13 @@ temporary directory for the duration of the test.
 
 ## TCBM2SD protocol tests
 
+Run `python3 tests/test_fast_write_idle.py` for the issue #6 regression. It
+executes the production command state machine and GPIO code with ASan/UBSan
+at `-Ofast`, simulating a host that holds the final byte on DIO after ACK.
+It covers all 256 final values, one/two-sector D82 writes, exact readback,
+unchanged sectors, and accepting commands after DIO/DAV changes or reset.
+The host simulates GPIO timing; physical Raspberry Pi timing is not tested.
+
 Run from the repository root:
 
 ```sh

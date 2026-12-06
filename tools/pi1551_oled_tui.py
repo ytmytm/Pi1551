@@ -101,7 +101,7 @@ class Simulator:
         self.seek_target = 0
         self.rom = self.ROMS[0]; self.device = 8; self.write_protect = False
         self.reset_count = 0; self.track = 18.0; self.activity = "browser"
-        self.temperature = 38; self.sd_size = "8GB"; self.sd_free = "6.4GB"; self.firmware = "2.00"
+        self.temperature = 38; self.sd_size = "8GB"; self.sd_free = "6.4GB"; self.firmware = "2.01"
         self.rtc_present = False
         self.rtc_value = datetime(2026, 11, 1, 12, 0, 0)
         self.clock_base: Optional[datetime] = None
