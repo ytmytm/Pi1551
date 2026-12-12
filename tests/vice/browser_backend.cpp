@@ -175,9 +175,8 @@ static void run() {
     const unsigned idleDelay=getenv("PI1551_TEST_IDLE_DELAY_US")?atoi(getenv("PI1551_TEST_IDLE_DELAY_US")):0;
     for(;;) {
         commands.SimulateIECUpdate();
-        // Model the firmware's WFE between idle browser polls. Finishing a
-        // write must stay active until the host has sampled the final ACK.
-        if(!commands.IsTransferActive())
+        // Model the firmware's WFE between idle browser polls.
+        if(!commands.NeedsFastPolling())
             for(unsigned i=0;i<idleDelay*2;++i)swapcontext(&drive,&host);
     }
 #endif

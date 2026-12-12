@@ -127,9 +127,22 @@ int main(int argc, char** argv)
 
         // The same code must be accepted after DIO clears, DAV drops, or reset.
         const u8 next = final >= 0x81 && final <= 0x84 ? final : 0x81;
-        if (resume == 0) { hostData = 0; CHECK(commands.Poll() == 0); }
+        CHECK(commands.NeedsFastPolling());
+        if (resume == 0) {
+            hostData = 0;
+            CHECK(commands.Poll() == 0);
+            if (final == 0) {
+                // Grand Prix Circuit clears DIO to the same value as the
+                // final byte. The first visible change is the KERNAL probe.
+                CHECK(commands.NeedsFastPolling());
+                hostData = 0x55;
+                CHECK(commands.Poll() == 0);
+                CHECK(!(latch & (PIGPIO_MASK_OUT_STATUS0 | PIGPIO_MASK_OUT_STATUS1)));
+            }
+        }
         if (resume == 1) { hostDav = false; CHECK(commands.Poll() == 0); }
         if (resume == 2) commands.ResetMachine();
+        CHECK(!commands.NeedsFastPolling());
         hostData = next; hostDav = true;
         CHECK(commands.Poll() == next);
         CHECK(!(latch & PIGPIO_MASK_OUT_ACK));

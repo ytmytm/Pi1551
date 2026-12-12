@@ -517,7 +517,7 @@ TIME HH:MM:SS
 TEMP 38C
 SD 8GB
 FREE 6.4GB
-FW 2.00
+FW 2.02
 DOS <selected ROM>
 <type> <current image name>
 TAP <current TAP name>

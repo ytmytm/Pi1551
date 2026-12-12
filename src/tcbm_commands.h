@@ -65,6 +65,9 @@ public:
 
     // Diagnostic accessors
     TCBMState GetState() const { return tcbmState; }
+    // A held final byte can leave EOI asserted until the KERNAL probes
+    // with $55. Keep polling even when the OLED and ROM may resume.
+    bool NeedsFastPolling() const { return tcbmState != TCBM_STATE_IDLE || fastWriteFinalPending; }
     bool IsTransferActive() const {
         return tcbmState != TCBM_STATE_IDLE || (fastWriteFinalPending &&
             lastFastWriteByte >= TCBM_CODE_COMMAND && lastFastWriteByte <= TCBM_CODE_SEND);

@@ -112,7 +112,9 @@ It covers all 256 final values, one/two-sector D82 writes, exact readback,
 unchanged sectors, and accepting commands after DIO/DAV changes or reset.
 The 3,072 scenarios include synchronization failures and check that sync
 finishes before the final ACK, EOI/error stays visible until host progress,
-and a command-valued final byte prevents idle sleep until host progress.
+and every final byte prevents browser sleep until host progress. For a final
+`$00`, the test repeats `$00` and checks that the KERNAL `$55` probe clears
+status before the next command (Grand Prix Circuit after practice).
 The host simulates GPIO timing; physical Raspberry Pi timing is not tested.
 
 With the production VICE adapter built by `tools/build_browser_vice_test.py`,
